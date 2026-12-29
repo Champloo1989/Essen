@@ -1,0 +1,736 @@
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6b3f">
+<title>Mein Vorrat</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 600px; padding: 16px; font-family: system-ui, sans-serif; background: #f5f6f1; color: #1d251f; }
+  h1 { margin: 4px 0 16px; color: #2f6b3f; }
+  h2 { font-size: 1.1rem; margin: 0 0 10px; }
+  section { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  input, select, textarea, button { font: inherit; border-radius: 8px; border: 1px solid #c5ccc2; padding: 10px; background: #fff; color: inherit; }
+  textarea { width: 100%; min-height: 110px; }
+  button { cursor: pointer; }
+  button.main { background: #2f6b3f; border-color: #2f6b3f; color: #fff; width: 100%; margin-top: 8px; }
+  .row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+  .row .name { flex: 1; min-width: 0; }
+  .item { border-bottom: 1px solid #e4e8e1; padding-bottom: 8px; }
+  .pic { width: 56px; height: 56px; padding: 0; flex: none; font-size: 30px; overflow: hidden; }
+  .pic img { width: 100%; height: 100%; display: block; }
+  .check { background: #fff3cd; font-size: .8rem; }
+  .amount { width: 80px; text-align: center; }
+  .step { width: 44px; }
+  .del { margin-left: auto; color: #a12b2b; }
+  summary { cursor: pointer; font-weight: 600; }
+  #msg { min-height: 1.2em; color: #2f6b3f; }
+</style>
+</head>
+<body>
+<h1>Mein Vorrat</h1>
+<button class="main" id="install" style="margin:0 0 14px" hidden="">App installieren</button>
+
+<section>
+  <h2>Kassenbon einlesen</h2>
+  <label for="photo">Foto oder Screenshot vom Lidl-Bon wählen</label>
+  <input id="photo" type="file" accept="image/*" style="width:100%;margin-top:8px">
+  <p id="bonMsg" role="status"></p>
+  <div id="bonList"></div>
+  <button class="main" id="bonAdd" hidden="">Ausgewählte zum Vorrat hinzufügen</button>
+</section>
+
+<section>
+  <h2>Rezept</h2>
+  <div class="row">
+    <label for="adults">Erwachsene</label>
+    <input id="adults" class="amount" style="width:64px" type="number" min="0" value="2">
+    <label for="kids">Kinder</label>
+    <input id="kids" class="amount" style="width:64px" type="number" min="0" value="0">
+  </div>
+  <label class="row"><input type="checkbox" id="veg"> vegetarisch</label>
+  <button class="main" id="recipe">Rezept vorschlagen</button>
+  <div id="result"></div>
+  <details>
+    <summary>Neue Ideen von Claude holen</summary>
+  <input id="wish" style="width:100%;margin-top:8px" placeholder="Wunsch an Claude, z. B. schnell">
+    <button class="main" id="ask">Vorratsliste an Claude teilen</button>
+    <textarea id="prompt" hidden="" readonly=""></textarea>
+  </details>
+  <p id="msg" role="status"></p>
+</section>
+
+<section>
+  <h2>Einkaufszettel</h2>
+  <div id="shop"></div>
+  <button class="main" id="shareShop">Einkaufszettel teilen</button>
+</section>
+
+<section>
+  <h2>Vorräte</h2>
+  <div id="list"></div>
+  <h2 style="margin-top:16px">Haushalt</h2>
+  <div id="house"></div>
+  <form id="add">
+    <div class="row"><input class="name" id="newName" placeholder="Neue Zutat" required=""></div>
+    <div class="row">
+      <input class="amount" id="newAmount" inputmode="decimal" value="1" aria-label="Menge">
+      <select id="newUnit" aria-label="Einheit"></select>
+      <button>Hinzufügen</button>
+    </div>
+  </form>
+</section>
+
+<section>
+  <details>
+    <summary>Liste vom Kassenbon einfügen</summary>
+    <p>Eine Zutat pro Zeile: <b>Name; Menge; Einheit</b></p>
+    <textarea id="importText" placeholder="Eier; 10; Stück
+Kartoffeln; 2,5; kg"></textarea>
+    <button class="main" id="import">Zum Vorrat hinzufügen</button>
+    <button class="main" id="export">Vorrat als Text anzeigen (Sicherung)</button>
+  </details>
+</section>
+
+<script>
+const UNITS = ['Stück', 'kg', 'g', 'l', 'ml', 'Packung'];
+const STEP = { 'Stück': 1, kg: 0.1, g: 100, l: 0.5, ml: 100, Packung: 0.5 };
+// bis zu dieser Menge gilt etwas als knapp
+const LOW = { 'Stück': 0, kg: 0.2, g: 100, l: 0.25, ml: 100, Packung: 0.5 };
+// Menge, die nach dem Einkauf dazukommt
+const REFILL = { 'Stück': 6, kg: 1, g: 500, l: 1, ml: 500, Packung: 1 };
+const KEY = 'vorrat-v1';
+const $ = id => document.getElementById(id);
+
+const START = `Hähnchenbrust|1,984|kg
+Schweinelende am Stück|2,147|kg
+Hackfleisch (Burger Meat)|1|Packung
+Putenbrust-Aufschnitt|1|Packung
+Salami|1|Packung
+Eier M/L|1|Packung
+Milch|1|l
+Griechischer Joghurt|1|Packung
+Reibekäse 4 Sorten|2|Packung
+Frischkäse light|1|Packung
+Käsescheiben cremig|1|Packung
+Käse am Stück (Mischung)|1|Stück
+Kartoffeln|3|kg
+Zwiebeln|1|kg
+Frühlingszwiebeln|1|Packung
+Knoblauch|1|Packung
+Karotten|1|Packung
+Kürbis|1|Stück
+Paprika rot|0,62|kg
+Paprika bunt|1|Packung
+Avocado|0,82|kg
+Mango|0,576|kg
+Bananen|0,908|kg
+Orangen|0,948|kg
+Äpfel|1|Packung
+Birnen|1|Packung
+Kiwi|1|Packung
+Himbeeren|1|Packung
+Mango tiefgekühlt|1|Packung
+Brot|1|Packung
+Weizentortillas|1|Packung
+Makkaroni|1|Packung
+Basmatireis (Becher)|1|Packung
+Quinoa (Becher)|1|Packung
+Tomatensauce|1|Packung
+Fleischbrühe|1|Packung
+Cashews|2|Packung
+Mandeln|1|Packung
+Walnüsse|1|Packung
+Haselnüsse|1|Packung
+Gewürzkekse|1|Packung
+Digestive-Kekse|1|Packung
+Grüner Tee|1|Packung
+Bier Estrella Galicia|1|Packung
+Bier alkoholfrei|1|Packung
+Basmatireis|1|Packung|?
+Fadennudeln|1|Packung|?
+Eiernudeln (Nester)|1|Packung|?
+Linsen|1|Packung|?
+Kichererbsen|1|Packung|?
+Weiße Bohnen|1|Packung|?
+Erbsen|1|Packung|?
+Thunfisch|1|Packung|?
+Weizenmehl|1|Packung|?
+Vollkornmehl|1|Packung|?
+Hühnerbrühe|1|Packung|?
+Curry|1|Packung|?
+Paprikapulver (Pimentón)|1|Packung|?
+Mayonnaise|1|Packung|?
+Bratwurst|1|Packung|?
+Heidelbeeren tiefgekühlt|1|Packung|?
+Erdbeeren tiefgekühlt|1|Packung|?
+Ananasscheiben|1|Packung|?
+Cornflakes|1|Packung|?
+Müsli|1|Packung|?
+Erdbeermarmelade|1|Packung|?
+Zartbitterschokolade|1|Packung|?`.split('\n').map(line => {
+  const [name, amount, unit, check] = line.split('|');
+  return { name, amount: parseFloat(amount.replace(',', '.')), unit, check: !!check };
+});
+const HOUSE = ['Toilettenpapier','Küchenpapier','Taschentücher','Backpapier','Müllbeutel','Gefrierbeutel','Waschmittel','Weichspüler','Fleckenentferner','Wäscheduftperlen','Spülmittel','Spülmaschinentabs','Klarspüler','WC-Reiniger','Mikrofasertuch','Duschgel','Shampoo','Handseife','Zahnpasta','Deo','Pflaster'];
+const STAPLES = ['Salz','Pfeffer','Olivenöl','Essig','Zucker','Kaffee'];
+[...STAPLES, ...HOUSE].forEach(name => START.push({ name, amount: 1, unit: 'Packung', check: true }));
+const ICONS = [
+  [/toiletten|küchenpapier|backpapier/,'🧻'],[/taschentücher/,'🤧'],[/beutel/,'🛍️'],[/wasch|weichspül|flecken|wäsche/,'🧺'],
+  [/spül|klarspül|mikrofaser/,'🧽'],[/wc-/,'🚽'],[/duschgel|shampoo|seife|deo/,'🧴'],[/zahn/,'🪥'],[/pflaster/,'🩹'],
+  [/^salz$|^pfeffer$|^zucker$/,'🧂'],[/öl$|essig/,'🫒'],[/kaffee/,'☕'],
+  [/brühe/,'🍲'],[/marmelade/,'🍓'],[/tomate/,'🍅'],[/hähnchen|pute/,'🍗'],[/schwein|hack|salami|schinken/,'🥩'],[/wurst/,'🌭'],
+  [/eiernudel|makkaroni|nudel/,'🍝'],[/^eier/,'🥚'],[/milch/,'🥛'],[/joghurt|kefir/,'🥣'],[/käse/,'🧀'],
+  [/kartoffel/,'🥔'],[/zwiebel/,'🧅'],[/knoblauch/,'🧄'],[/karotte/,'🥕'],[/kürbis/,'🎃'],[/paprikapulver|curry/,'🧂'],[/paprika/,'🫑'],
+  [/avocado/,'🥑'],[/mango/,'🥭'],[/banane/,'🍌'],[/orange/,'🍊'],[/äpfel|apfel/,'🍎'],[/birne/,'🍐'],[/kiwi/,'🥝'],
+  [/himbeer|erdbeer/,'🍓'],[/heidelbeer/,'🫐'],[/ananas/,'🍍'],[/brot/,'🍞'],[/tortilla/,'🫓'],[/reis|quinoa/,'🍚'],
+  [/linsen|kichererbsen|bohnen|erbsen/,'🫘'],[/thunfisch/,'🐟'],[/mehl/,'🌾'],[/cashew|mandel|nüsse|nuss/,'🥜'],
+  [/keks/,'🍪'],[/tee/,'🍵'],[/bier/,'🍺'],[/schoko/,'🍫'],[/flakes|müsli/,'🥣'],[/mayo/,'🥫']
+];
+const icon = name => (ICONS.find(([re]) => re.test(name.toLowerCase())) || [0, '🛒'])[1];
+
+function pickPhoto(item) {
+  const input = el('input', { type: 'file', accept: 'image/*' });
+  input.onchange = () => {
+    const img = new Image();
+    img.onload = () => {
+      const c = el('canvas', { width: 120, height: 120 });
+      const side = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 120, 120);
+      item.img = c.toDataURL('image/jpeg', 0.8);
+      URL.revokeObjectURL(img.src);
+      save(); render();
+    };
+    img.src = URL.createObjectURL(input.files[0]);
+  };
+  input.click();
+}
+
+let items = START;
+try {
+  items = JSON.parse(localStorage.getItem(KEY)) || START;
+  // bei einer bestehenden Liste die neuen Produkte einmalig ergänzen
+  if (!localStorage.getItem('vorrat-house')) {
+    [...STAPLES, ...HOUSE].forEach(name => {
+      if (!items.some(x => x.name === name)) items.push({ name, amount: 1, unit: 'Packung', check: true });
+    });
+    localStorage.setItem(KEY, JSON.stringify(items));
+    localStorage.setItem('vorrat-house', '1');
+  }
+} catch (e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(items)); }
+  catch (e) { $('msg').textContent = 'Achtung: Speichern geht in diesem Browser nicht.'; }
+}
+const num = v => Math.max(0, Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 1000) / 1000);
+const show = n => String(n).replace('.', ',');
+
+function el(tag, props) { return Object.assign(document.createElement(tag), props); }
+
+function unitSelect(select, value) {
+  UNITS.forEach(u => select.append(el('option', { value: u, textContent: u })));
+  select.value = value;
+}
+
+function render() {
+  const list = $('list');
+  list.textContent = '';
+  $('house').textContent = '';
+  renderShop();
+  if (!items.length) list.append(el('p', { textContent: 'Noch nichts da.' }));
+  items.forEach((item, i) => {
+    const box = el('div', { className: 'item' });
+    const name = el('input', { className: 'name', value: item.name });
+    name.setAttribute('aria-label', 'Name');
+    name.onchange = () => { item.name = name.value.trim() || item.name; save(); render(); };
+    const amount = el('input', { className: 'amount', inputMode: 'decimal', value: show(item.amount) });
+    amount.setAttribute('aria-label', 'Menge');
+    amount.onchange = () => { item.amount = num(amount.value); save(); render(); };
+    const button = (text, label, className, action) => {
+      const b = el('button', { type: 'button', textContent: text, className });
+      b.setAttribute('aria-label', label);
+      b.onclick = () => { action(); save(); render(); };
+      return b;
+    };
+    const unit = el('select', {});
+    unit.setAttribute('aria-label', 'Einheit');
+    unitSelect(unit, item.unit);
+    unit.onchange = () => { item.unit = unit.value; save(); renderShop(); };
+    const row = el('div', { className: 'row' });
+    row.append(
+      button('−', 'Weniger', 'step', () => item.amount = num(item.amount - STEP[item.unit])),
+      amount,
+      button('+', 'Mehr', 'step', () => item.amount = num(item.amount + STEP[item.unit])),
+      unit,
+      button('✕', 'Löschen', 'del', () => { if (confirm(item.name + ' löschen?')) items.splice(i, 1); })
+    );
+    const top = el('div', { className: 'row' });
+    const pic = el('button', { type: 'button', className: 'pic', textContent: item.img ? '' : icon(item.name) });
+    pic.setAttribute('aria-label', 'Foto für ' + item.name);
+    if (item.img) pic.append(el('img', { src: item.img, alt: '' }));
+    pic.onclick = () => pickPhoto(item);
+    top.append(pic, name);
+    if (item.check) {
+      const ok = el('button', { type: 'button', className: 'check', textContent: 'Noch da?' });
+      ok.onclick = () => { item.check = false; save(); render(); };
+      top.append(ok);
+    }
+    box.append(top, row);
+    (HOUSE.includes(item.name) ? $('house') : list).append(box);
+  });
+}
+
+const low = () => items.filter(x => x.amount <= LOW[x.unit]);
+
+function renderShop() {
+  const shop = $('shop');
+  shop.textContent = '';
+  if (!low().length) shop.append(el('p', { textContent: 'Gerade fehlt nichts.' }));
+  low().forEach(item => {
+    const done = el('button', { type: 'button', textContent: 'Gekauft' });
+    done.onclick = () => { item.amount = num(item.amount + REFILL[item.unit]); item.check = false; save(); render(); };
+    const label = el('span', { className: 'name', textContent: `${icon(item.name)} ${item.name} (noch ${show(item.amount)} ${item.unit})` });
+    const row = el('div', { className: 'row' });
+    row.append(label, done);
+    shop.append(row);
+  });
+}
+
+$('shareShop').onclick = async () => {
+  if (!low().length) return alert('Gerade fehlt nichts.');
+  const text = 'Einkaufszettel:\n' + low().map(x => '- ' + x.name).join('\n');
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); alert('Kopiert.'); }
+  } catch (e) { if (e.name !== 'AbortError') alert(text); }
+};
+
+function addItem(name, amount, unit) {
+  const same = items.find(x => x.name.toLowerCase() === name.toLowerCase() && x.unit === unit);
+  if (same) same.amount = num(same.amount + amount);
+  else items.push({ name, amount, unit });
+}
+
+unitSelect($('newUnit'), 'Stück');
+
+$('add').onsubmit = e => {
+  e.preventDefault();
+  const name = $('newName').value.trim();
+  if (!name) return;
+  addItem(name, num($('newAmount').value), $('newUnit').value);
+  $('newName').value = '';
+  save(); render();
+};
+
+$('import').onclick = () => {
+  const bad = [];
+  let count = 0;
+  $('importText').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+    const [name, amount, unit] = line.split(';').map(p => p.trim());
+    const u = UNITS.find(x => x.toLowerCase() === (unit || '').toLowerCase());
+    if (name && u && num(amount) > 0) { addItem(name, num(amount), u); count++; }
+    else bad.push(line);
+  });
+  $('importText').value = bad.join('\n');
+  save(); render();
+  alert(count + ' Zutaten hinzugefügt.' + (bad.length ? ' Nicht erkannte Zeilen stehen noch im Feld.' : ''));
+};
+
+$('export').onclick = () => {
+  $('importText').value = items.map(x => `${x.name}; ${show(x.amount)}; ${x.unit}`).join('\n');
+};
+
+const RECIPES = `Hähnchen-Paprika-Pfanne mit Reis;0;haehnchen:180,paprika:150,reis:75;Reis kochen. Hähnchen in Streifen scharf anbraten, Paprika dazugeben und garen, bis das Fleisch durch ist. Würzen.
+Hähnchen-Curry mit Mango;0;haehnchen:180,mango:100,curry,reis:75,joghurt;Hähnchen anbraten, Curry kurz mitrösten, Mango dazu und durchgaren. Vom Herd nehmen, Joghurt einrühren, mit Reis servieren.
+Hähnchen-Fajitas;0;haehnchen:150,paprika:120,zwiebel:60,tortilla;Fleisch und Gemüse in Streifen braten, bis das Fleisch durch ist. Tortillas erwärmen und füllen.
+Ofenhähnchen mit Kartoffeln;0;haehnchen:200,kartoffel:250,paprika:100;Kartoffeln in Spalten 20 Minuten bei 200 Grad backen. Gewürztes Hähnchen und Paprika dazu, weitere 25 Minuten.
+Schweinelende mit Ofenkartoffeln;0;schwein:200,kartoffel:250,zwiebel:80;Fleisch rundum anbraten. Mit Kartoffeln und Zwiebeln bei 180 Grad etwa 40 Minuten garen, dann kurz ruhen lassen.
+Schweinegeschnetzeltes mit Reis;0;schwein:180,zwiebel:70,reis:75,joghurt;Fleisch in Streifen mit Zwiebeln durchbraten. Vom Herd nehmen, Joghurt einrühren, mit Reis servieren.
+Makkaroni mit Hackfleischsauce;0;hack,nudel,tomatensauce,zwiebel:60;Zwiebel und Hack krümelig durchbraten, Tomatensauce zugeben, 10 Minuten köcheln. Mit Makkaroni mischen.
+Burger-Wraps;0;hack,tortilla,kaese,paprika:80;Hack gut durchbraten, mit Käse und Paprika in Tortillas rollen.
+Kürbis-Kartoffel-Suppe;1;kuerbis,kartoffel:150,zwiebel:60,bruehe;Alles würfeln, in Brühe weich kochen und pürieren.
+Karottensuppe mit Curry;1;karotte,zwiebel:60,curry,bruehe;Zwiebel und Curry anschwitzen, Karotten und Brühe dazu, weich kochen, pürieren.
+Kartoffel-Tortilla;1;ei,kartoffel:200,zwiebel:60;Kartoffelscheiben und Zwiebel in Öl weich braten, mit verquirlten Eiern mischen und von beiden Seiten stocken lassen.
+Käseomelett mit Paprika;1;ei,paprika:100,kaese;Paprika anbraten, Eier darübergießen, Käse aufstreuen und vollständig stocken lassen.
+Überbackene Makkaroni;1;nudel,tomatensauce,kaese;Nudeln kochen, mit Sauce mischen, mit Käse bei 200 Grad überbacken.
+Quinoa-Avocado-Bowl;1;quinoa,avocado:100,paprika:100,mango:80;Quinoa erwärmen und mit dem gewürfelten Rest anrichten.
+Gebratener Reis mit Ei;1;reis:75,ei,karotte,zwiebel:50;Reis kochen. Gemüse anbraten, Reis dazu, Eier unterrühren und durchgaren.
+Linseneintopf;1;linsen,karotte,zwiebel:60,kartoffel:150,bruehe;Alles in Brühe köcheln, bis Linsen und Gemüse weich sind.
+Kichererbsen-Curry;1;kichererbse,tomatensauce,curry,zwiebel:60;Zwiebel mit Curry anbraten, Kichererbsen und Sauce dazu, 15 Minuten köcheln.
+Thunfisch-Nudeln;0;thunfisch,nudel,tomatensauce;Sauce erwärmen, Thunfisch unterheben, mit Nudeln mischen.
+Obstsalat mit Joghurt;1;banane:100,orange:100,joghurt;Obst schneiden und mit Joghurt servieren.`.split('\n').map(line => {
+  const [title, veg, ing, steps] = line.split(';');
+  return { title, veg: veg === '1', steps, ing: ing.split(',').map(x => { const [key, g] = x.split(':'); return { key, g: +g || 0 }; }) };
+});
+const MATCH = {
+  haehnchen: /hähnchenbrust|hähnchenfilet|^hähnchen$/, schwein: /schwein|lende/, hack: /hack/, reis: /reis/, nudel: /makkaroni|nudel|spaghetti/,
+  paprika: /^paprika(?!pulver)/, curry: /curry/, joghurt: /joghurt/, mango: /mango/, zwiebel: /^zwiebel|^frühlingszwiebel/,
+  tortilla: /tortilla/, kartoffel: /kartoffel/, tomatensauce: /tomatensauce|passierte/, kaese: /käse(?!.*frisch)/, kuerbis: /kürbis/,
+  bruehe: /brühe/, karotte: /karotte|möhre/, ei: /^eier(?!nudel)/, quinoa: /quinoa/, avocado: /avocado/, linsen: /linsen/,
+  kichererbse: /kichererbse/, thunfisch: /thunfisch/, banane: /banane/, orange: /orange/
+};
+const find = key => items.find(x => x.amount > 0 && MATCH[key].test(x.name.toLowerCase()));
+let queue = [];
+
+const count = id => Math.max(0, Math.floor(+$(id).value || 0));
+// Ein Kind zählt als 0,6 Portionen
+const portions = () => count('adults') + 0.6 * count('kids') || 1;
+['adults', 'kids'].forEach(id => {
+  try { const v = localStorage.getItem('vorrat-' + id); if (v !== null) $(id).value = v; } catch (e) {}
+  $(id).onchange = () => {
+    try { localStorage.setItem('vorrat-' + id, $(id).value); } catch (e) {}
+    $('result').textContent = '';
+  };
+});
+
+function suggest() {
+  const veg = $('veg').checked;
+  if (!queue.length) queue = RECIPES.map(r => [Math.random(), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const fits = r => (!veg || r.veg) && r.ing.every(i => find(i.key));
+  const at = queue.findIndex(fits);
+  const box = $('result');
+  box.textContent = '';
+  if (at < 0) {
+    if (queue.length < RECIPES.length) { queue = []; return suggest(); }
+    box.append(el('p', { textContent: 'Kein passendes Rezept. Frag Claude nach neuen Ideen.' }));
+    return;
+  }
+  const r = queue.splice(at, 1)[0];
+  const persons = portions();
+  const list = el('ul', {});
+  r.ing.forEach(i => list.append(el('li', { textContent: find(i.key).name + (i.g ? ': ca. ' + Math.round(i.g * persons) + ' g' : '') })));
+  const cooked = el('button', { type: 'button', className: 'main', textContent: 'Gekocht: Mengen abziehen' });
+  cooked.onclick = () => {
+    const manual = [];
+    r.ing.forEach(i => {
+      const item = find(i.key);
+      if (!item) return;
+      if (i.g && (item.unit === 'kg' || item.unit === 'g')) item.amount = num(item.amount - i.g * persons / (item.unit === 'kg' ? 1000 : 1));
+      else manual.push(item.name);
+    });
+    save(); render(); cooked.disabled = true;
+    $('msg').textContent = 'Abgezogen.' + (manual.length ? ' Bitte selbst anpassen: ' + manual.join(', ') : '');
+  };
+  box.append(el('h3', { textContent: r.title }), list, el('p', { textContent: r.steps }), cooked);
+}
+$('recipe').onclick = suggest;
+
+$('ask').onclick = async () => {
+  const stock = items.filter(x => x.amount > 0 && !HOUSE.includes(x.name));
+  if (!stock.length) { $('msg').textContent = 'Füge zuerst Zutaten hinzu.'; return; }
+  const wish = $('wish').value.trim();
+  const text = `Schlage mir ein Rezept für ${count('adults')} Erwachsene und ${count('kids')} Kinder vor. Nutze vor allem diese Vorräte, Salz, Pfeffer und Öl sind da:\n` +
+    stock.map(x => `- ${x.name}: ${show(x.amount)} ${x.unit}`).join('\n') +
+    (wish ? `\nWunsch: ${wish}` : '');
+  $('prompt').value = text;
+  $('prompt').hidden = false;
+  if (navigator.share) {
+    try { await navigator.share({ text }); $('msg').textContent = 'Geteilt.'; return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text); $('msg').textContent = 'Kopiert. Füge den Text bei Claude ein.'; }
+  catch (e) { $('msg').textContent = 'Kopiere den Text unten und füge ihn bei Claude ein.'; }
+};
+
+// ---- Kassenbon lesen ----
+// Text auf dem Lidl-Bon | Name in der App | Einheit | Menge pro Artikel ('-' = ignorieren)
+const BON = `PECHUGA ENTERA|Hähnchenbrust|kg|1
+XXL PECHUGA|Hähnchenbrust|kg|1
+FILETE DE PECHUGA|Hähnchenbrust|kg|1
+PECHUGA DE POLLO|Hähnchenbrust|Packung|1
+LOMO TROZO|Schweinelende am Stück|kg|1
+BURGER MEAT|Hackfleisch (Burger Meat)|Packung|1
+PECHUGA PAVO|Putenbrust-Aufschnitt|Packung|1
+SALAMI|Salami|Packung|1
+JAMON SERRANO|Serranoschinken|Packung|1
+SALCHICHAS|Bratwurst|Packung|1
+SNACK FUET|Fuet|Packung|1
+ATUN|Thunfisch|Packung|1
+HUEVOS|Eier M/L|Packung|1
+CALCIO SEMIDESNATADA|Milch|l|1
+GRIEGO NATURAL|Griechischer Joghurt|Packung|1
+KEFIR|Kefir|Packung|1
+QUESO RALLA|Reibekäse 4 Sorten|Packung|1
+QUESO UNTAR|Frischkäse light|Packung|1
+LONCHAS|Käsescheiben cremig|Packung|1
+QUESO CABRA|Ziegenkäse|Packung|1
+CUNA|Käse am Stück (Mischung)|Stück|1
+STICK DE QUESO|Käsesticks|Packung|1
+PATATA 3KG|Kartoffeln|kg|3
+PATATA NUEVA 3KG|Kartoffeln|kg|3
+PATATA|Kartoffeln|kg|1
+CEBOLLA 1 KG|Zwiebeln|kg|1
+CEBOLLA DULCE|Zwiebeln|kg|1
+CEBOLLETA|Frühlingszwiebeln|Packung|1
+AJO MORADO|Knoblauch|Packung|1
+ZANAHORIAS|Karotten|Packung|1
+CALABAZA|Kürbis|Stück|1
+PIMIENTO ROJO|Paprika rot|kg|1
+PIMIENTO TRICOLOR|Paprika bunt|Packung|1
+TOMATE CHERRY|Kirschtomaten|Packung|1
+TOMATE RAMA|Tomaten|kg|1
+RUCULA|Rucola|Packung|1
+ENSALADA|Salat|Packung|1
+PEPINO|Gurke|kg|1
+AGUACATE|Avocado|kg|1
+MANGO CONGELADO|Mango tiefgekühlt|Packung|1
+MANGO|Mango|kg|1
+BANANA|Bananen|kg|1
+NARANJA SIN PULPA|Orangensaft|Packung|1
+NARANJA|Orangen|kg|1
+MANZANA|Äpfel|Packung|1
+PERA|Birnen|Packung|1
+KIWI|Kiwi|Packung|1
+CAQUI|Kakis|Packung|1
+UVA|Weintrauben|Packung|1
+CEREZA|Kirschen|Packung|1
+MANDARINA|Mandarinen|Packung|1
+CASTANA|Maronen|Packung|1
+FRAMBUESA|Himbeeren|Packung|1
+FRESON|Erdbeeren|Packung|1
+FRESAS CONGELADAS|Erdbeeren tiefgekühlt|Packung|1
+ARANDANOS CONGELADOS|Heidelbeeren tiefgekühlt|Packung|1
+ARANDANO|Heidelbeeren|Packung|1
+PINA EN RODAJAS|Ananasscheiben|Packung|1
+PAN DE MOLDE|Brot|Packung|1
+PAN CAMPEON|Brot|Packung|1
+PANECILLO|Brötchen|Stück|1
+PANEC ESPEL|Brötchen|Stück|1
+PAN BOCADILLO|Brötchen|Stück|1
+PAN RALLADO|Semmelbrösel|Packung|1
+TORTILLA TRIGO|Weizentortillas|Packung|1
+TORTILLA PAT|Fertige Kartoffel-Tortilla|Packung|1
+TORTILLA CEBOLLA|Fertige Kartoffel-Tortilla|Packung|1
+MACARRON|Makkaroni|Packung|1
+FIDEO|Fadennudeln|Packung|1
+NIDOS|Eiernudeln (Nester)|Packung|1
+ARROZ BASMATI|Basmatireis|Packung|1
+VASITOS ARROZ|Basmatireis (Becher)|Packung|1
+VASITOS QUINOA|Quinoa (Becher)|Packung|1
+LENTEJAS|Linsen|Packung|1
+GARBANZOS|Kichererbsen|Packung|1
+ALUBIA|Weiße Bohnen|Packung|1
+GUISANTE|Erbsen|Packung|1
+HARINA DE TRIGO|Weizenmehl|Packung|1
+HARINA INTEGR|Vollkornmehl|Packung|1
+TOM FRITO|Tomatensauce|Packung|1
+CALDO DE CARNE|Fleischbrühe|Packung|1
+CALDO DE POLLO|Hühnerbrühe|Packung|1
+CURRY|Curry|Packung|1
+PIMENTON|Paprikapulver (Pimentón)|Packung|1
+MAYONESA|Mayonnaise|Packung|1
+ANACARDO|Cashews|Packung|1
+ALMENDRA|Mandeln|Packung|1
+NUEZ|Walnüsse|Packung|1
+AVELLANA|Haselnüsse|Packung|1
+PISTACHO|Pistazien|Packung|1
+GALLETAS ESPECIADAS|Gewürzkekse|Packung|1
+DIGESTIVE|Digestive-Kekse|Packung|1
+CORNFLAKES|Cornflakes|Packung|1
+MUESLI|Müsli|Packung|1
+CHOCO NEGR|Zartbitterschokolade|Packung|1
+CONFITURA|Erdbeermarmelade|Packung|1
+TE VERDE|Grüner Tee|Packung|1
+TE INFUSION|Tee|Packung|1
+ESTRELLA GALICIA|Bier Estrella Galicia|Packung|1
+MAHOU|Bier alkoholfrei|Packung|1
+AGUA MINERAL|Mineralwasser|Packung|1
+PAPEL HIGIENIC|Toilettenpapier|Packung|1
+PAPEL COCINA|Küchenpapier|Packung|1
+PAPEL VEGETAL|Backpapier|Packung|1
+PANUELOS|Taschentücher|Packung|1
+BOLSA BASURA|Müllbeutel|Packung|1
+BOLSAS CONGELAC|Gefrierbeutel|Packung|1
+DETERG|Waschmittel|Packung|1
+SUAVIZANTE|Weichspüler|Packung|1
+QUITAMAN|Fleckenentferner|Packung|1
+PERLAS PERFUME|Wäscheduftperlen|Packung|1
+ABRILLANTADOR|Klarspüler|Packung|1
+GEL WC|WC-Reiniger|Packung|1
+BAYETA|Mikrofasertuch|Packung|1
+GEL DE DUCHA|Duschgel|Packung|1
+GEL BANO|Duschgel|Packung|1
+COLGATE|Zahnpasta|Packung|1
+DOVE|Deo|Packung|1
+TIRITAS|Pflaster|Packung|1
+MAGDALENAS|Magdalenas|Packung|1
+CAMPESINAS|Campesinas-Kekse|Packung|1
+CROISSANT|Croissants|Stück|1
+QUELITAS|Cracker|Packung|1
+GALLETITAS|Salzcracker|Packung|1
+PICOS|Brotsticks|Packung|1
+SABOR JAMON|Snack Schinkengeschmack|Packung|1
+MASCAR REPARA|Haarmaske|Packung|1
+BRETZEL|Brezel|Stück|1
+PRETZEL|Brezeln zum Aufbacken|Packung|1
+HARIBO|Haribo|Packung|1
+PAPEL REGALO|-
+GUIRNALDA|-
+RECAMB|-
+JUEGO CARTAS|-`.split('\n').map(line => {
+  const [es, name, unit, size] = line.split('|');
+  return { key: es.replace(/[^A-Z0-9]/g, ''), name, unit, size: +size };
+}).sort((a, b) => b.key.length - a.key.length);
+
+const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+    row = next;
+  }
+  return row[b.length];
+}
+
+// Buchstaben, die die Texterkennung oft verwechselt, gleichsetzen
+const loose = t => t.replace(/[ILT1]/g, 'I').replace(/[MHNW]+/g, 'M').replace(/[O0D]/g, 'O');
+
+// genaue Treffer zuerst, sonst mit kleinen Lesefehlern
+function lookup(text) {
+  const t = plain(text);
+  const exact = BON.find(e => t.includes(e.key));
+  if (exact) return exact;
+  const l = loose(t);
+  return BON.find(e => {
+    const key = loose(e.key);
+    if (key.length < 4) return false;
+    const allowed = key.length < 6 ? 0 : Math.max(1, Math.floor(key.length / 7));
+    for (let i = 0; i <= l.length - key.length + 1; i++)
+      if (distance(l.slice(i, i + key.length), key) <= allowed) return true;
+    return false;
+  });
+}
+
+function parseBon(text) {
+  const found = [];
+  let last = null;
+  for (const line of text.split('\n').map(l => l.trim())) {
+    if (/^TOTAL\b/i.test(line)) break;
+    const weight = line.match(/(\d+)\s*[,.]\s*(\d{3})\s*k[a-z9]/i);
+    if (weight) {
+      if (last) { last.amount = +(weight[1] + '.' + weight[2]); last.unit = 'kg'; }
+      continue;
+    }
+    if (/^(desc|promo)/i.test(line)) continue;
+    if (line) last = null;
+    // Artikel: Text, evtl. "1,69x 3", Preis, Steuerklasse
+    const m = line.match(/^(.*?)\s+(?:\d+[,.]\s?\d{2}\s*[x×]\s*(\d+)\s+)?[\d&OQilIag]{1,3}[,.]\s?[\dOQilIag]{2,3}(?:\s*[ABC468€]{1,2})?$/);
+    if (!m || m[1].length < 3) continue;
+    const count = +m[2] || 1;
+    const e = lookup(m[1]);
+    if (e && e.name === '-') { last = null; continue; }
+    last = e ? { name: e.name, unit: e.unit, amount: e.size * count, known: true, source: m[1] }
+             : { name: m[1], unit: 'Packung', amount: count, known: false, source: m[1] };
+    found.push(last);
+  }
+  return found;
+}
+
+// ---- Foto einlesen ----
+let pending = [], bonId = '';
+const OCR_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+
+function loadOcr() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const script = el('script', { src: OCR_URL, onload: ok, onerror: () => { script.remove(); fail(); } });
+    document.head.append(script);
+  });
+}
+
+// kleine Screenshots vergrößern, dann liest die Erkennung besser
+function prepare(file) {
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.max(1, 1100 / img.width);
+      const c = el('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      ok(c);
+    };
+    img.onerror = fail;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function seen() {
+  // die acht Bons, aus denen der Startvorrat stammt
+  const old = ['28/12/2026 144,69', '21/12/2026 72,76', '14/12/2026 81,85', '07/12/2026 149,97', '17/11/2026 116,06', '10/11/2026 93,03', '19/10/2026 126,00', '13/10/2026 112,75'];
+  try { return old.concat(JSON.parse(localStorage.getItem('vorrat-bons')) || []); } catch (e) { return old; }
+}
+
+$('photo').onchange = async () => {
+  const file = $('photo').files[0];
+  if (!file) return;
+  $('photo').disabled = true;
+  $('bonList').textContent = '';
+  $('bonAdd').hidden = true;
+  $('bonMsg').textContent = 'Bon wird gelesen, das kann eine Minute dauern …';
+  try {
+    await loadOcr();
+    const worker = await Tesseract.createWorker('eng');
+    await worker.setParameters({ tessedit_pageseg_mode: '6' });
+    const { data: { text } } = await worker.recognize(await prepare(file));
+    await worker.terminate();
+    pending = parseBon(text);
+    const date = text.match(/\d\d\/\d\d\/20\d\d/), total = text.match(/TOTAL\D*(\d+[,.]\d\d)/);
+    bonId = date && total ? date[0] + ' ' + total[1] : '';
+    showBon();
+  } catch (e) {
+    $('bonMsg').textContent = 'Das hat nicht geklappt. Prüfe die Internetverbindung und versuche es nochmal.';
+  }
+  $('photo').disabled = false;
+  $('photo').value = '';
+};
+
+function showBon() {
+  const list = $('bonList');
+  list.textContent = '';
+  pending.forEach(p => {
+    const box = el('input', { type: 'checkbox', checked: p.known });
+    box.onchange = () => p.skip = !box.checked;
+    p.skip = !p.known;
+    const amount = el('input', { className: 'amount', inputMode: 'decimal', value: show(p.amount) });
+    amount.setAttribute('aria-label', 'Menge ' + p.name);
+    amount.onchange = () => p.amount = num(amount.value);
+    const label = el('label', { className: 'name' });
+    label.append(box, ' ' + p.name);
+    const row = el('div', { className: 'row' });
+    row.append(label, amount, el('span', { textContent: p.unit }));
+    list.append(row);
+  });
+  $('bonAdd').hidden = !pending.length;
+  $('bonMsg').textContent = !pending.length ? 'Keine Artikel erkannt. Ist der ganze Bon scharf zu sehen?'
+    : (seen().includes(bonId) ? 'Achtung: Diesen Bon hast du schon eingelesen. ' : '') +
+      pending.length + ' Artikel erkannt. Bitte kurz prüfen.';
+}
+
+$('bonAdd').onclick = () => {
+  const chosen = pending.filter(p => !p.skip && p.amount > 0);
+  chosen.forEach(p => {
+    addItem(p.name, p.amount, p.unit);
+    items.find(x => x.name.toLowerCase() === p.name.toLowerCase() && x.unit === p.unit).check = false;
+  });
+  if (bonId) try { localStorage.setItem('vorrat-bons', JSON.stringify([...seen(), bonId])); } catch (e) {}
+  save(); render();
+  pending = [];
+  $('bonList').textContent = '';
+  $('bonAdd').hidden = true;
+  $('bonMsg').textContent = chosen.length + ' Artikel hinzugefügt.';
+};
+
+render();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+let installEvent;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
+$('install').onclick = async () => { $('install').hidden = true; await installEvent.prompt(); };
+</script>
+
+
+</body></html>
