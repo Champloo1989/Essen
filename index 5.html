@@ -1,0 +1,382 @@
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6b3f">
+<title>Mein Vorrat</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 600px; padding: 16px; font-family: system-ui, sans-serif; background: #f5f6f1; color: #1d251f; }
+  h1 { margin: 4px 0 16px; color: #2f6b3f; }
+  h2 { font-size: 1.1rem; margin: 0 0 10px; }
+  section { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  input, select, textarea, button { font: inherit; border-radius: 8px; border: 1px solid #c5ccc2; padding: 10px; background: #fff; color: inherit; }
+  textarea { width: 100%; min-height: 110px; }
+  button { cursor: pointer; }
+  button.main { background: #2f6b3f; border-color: #2f6b3f; color: #fff; width: 100%; margin-top: 8px; }
+  .row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+  .row .name { flex: 1; min-width: 0; }
+  .item { border-bottom: 1px solid #e4e8e1; padding-bottom: 8px; }
+  .pic { width: 56px; height: 56px; padding: 0; flex: none; font-size: 30px; overflow: hidden; }
+  .pic img { width: 100%; height: 100%; display: block; }
+  .check { background: #fff3cd; font-size: .8rem; }
+  .amount { width: 80px; text-align: center; }
+  .step { width: 44px; }
+  .del { margin-left: auto; color: #a12b2b; }
+  summary { cursor: pointer; font-weight: 600; }
+  #msg { min-height: 1.2em; color: #2f6b3f; }
+</style>
+</head>
+<body>
+<h1>Mein Vorrat</h1>
+<button class="main" id="install" style="margin:0 0 14px" hidden="">App installieren</button>
+
+<section>
+  <h2>Rezept</h2>
+  <div class="row">
+    <label for="adults">Erwachsene</label>
+    <input id="adults" class="amount" style="width:64px" type="number" min="0" value="2">
+    <label for="kids">Kinder</label>
+    <input id="kids" class="amount" style="width:64px" type="number" min="0" value="0">
+  </div>
+  <label class="row"><input type="checkbox" id="veg"> vegetarisch</label>
+  <button class="main" id="recipe">Rezept vorschlagen</button>
+  <div id="result"></div>
+  <details>
+    <summary>Neue Ideen von Claude holen</summary>
+  <input id="wish" style="width:100%;margin-top:8px" placeholder="Wunsch an Claude, z. B. schnell">
+    <button class="main" id="ask">Vorratsliste an Claude teilen</button>
+    <textarea id="prompt" hidden="" readonly=""></textarea>
+  </details>
+  <p id="msg" role="status"></p>
+</section>
+
+<section>
+  <h2>Vorräte</h2>
+  <div id="list"></div>
+  <form id="add">
+    <div class="row"><input class="name" id="newName" placeholder="Neue Zutat" required=""></div>
+    <div class="row">
+      <input class="amount" id="newAmount" inputmode="decimal" value="1" aria-label="Menge">
+      <select id="newUnit" aria-label="Einheit"></select>
+      <button>Hinzufügen</button>
+    </div>
+  </form>
+</section>
+
+<section>
+  <details>
+    <summary>Liste vom Kassenbon einfügen</summary>
+    <p>Eine Zutat pro Zeile: <b>Name; Menge; Einheit</b></p>
+    <textarea id="importText" placeholder="Eier; 10; Stück
+Kartoffeln; 2,5; kg"></textarea>
+    <button class="main" id="import">Zum Vorrat hinzufügen</button>
+    <button class="main" id="export">Vorrat als Text anzeigen (Sicherung)</button>
+  </details>
+</section>
+
+<script>
+const UNITS = ['Stück', 'kg', 'g', 'l', 'ml', 'Packung'];
+const STEP = { 'Stück': 1, kg: 0.1, g: 100, l: 0.5, ml: 100, Packung: 1 };
+const KEY = 'vorrat-v1';
+const $ = id => document.getElementById(id);
+
+const START = `Hähnchenbrust|1,984|kg
+Schweinelende am Stück|2,147|kg
+Hackfleisch (Burger Meat)|1|Packung
+Putenbrust-Aufschnitt|1|Packung
+Salami|1|Packung
+Eier M/L|1|Packung
+Milch|1|l
+Griechischer Joghurt|1|Packung
+Reibekäse 4 Sorten|2|Packung
+Frischkäse light|1|Packung
+Käsescheiben cremig|1|Packung
+Käse am Stück (Mischung)|1|Stück
+Kartoffeln|3|kg
+Zwiebeln|1|kg
+Frühlingszwiebeln|1|Packung
+Knoblauch|1|Packung
+Karotten|1|Packung
+Kürbis|1|Stück
+Paprika rot|0,62|kg
+Paprika bunt|1|Packung
+Avocado|0,82|kg
+Mango|0,576|kg
+Bananen|0,908|kg
+Orangen|0,948|kg
+Äpfel|1|Packung
+Birnen|1|Packung
+Kiwi|1|Packung
+Himbeeren|1|Packung
+Mango tiefgekühlt|1|Packung
+Brot|1|Packung
+Weizentortillas|1|Packung
+Makkaroni|1|Packung
+Basmatireis (Becher)|1|Packung
+Quinoa (Becher)|1|Packung
+Tomatensauce|1|Packung
+Fleischbrühe|1|Packung
+Cashews|2|Packung
+Mandeln|1|Packung
+Walnüsse|1|Packung
+Haselnüsse|1|Packung
+Gewürzkekse|1|Packung
+Digestive-Kekse|1|Packung
+Grüner Tee|1|Packung
+Bier Estrella Galicia|1|Packung
+Bier alkoholfrei|1|Packung
+Basmatireis|1|Packung|?
+Fadennudeln|1|Packung|?
+Eiernudeln (Nester)|1|Packung|?
+Linsen|1|Packung|?
+Kichererbsen|1|Packung|?
+Weiße Bohnen|1|Packung|?
+Erbsen|1|Packung|?
+Thunfisch|1|Packung|?
+Weizenmehl|1|Packung|?
+Vollkornmehl|1|Packung|?
+Hühnerbrühe|1|Packung|?
+Curry|1|Packung|?
+Paprikapulver (Pimentón)|1|Packung|?
+Mayonnaise|1|Packung|?
+Bratwurst|1|Packung|?
+Heidelbeeren tiefgekühlt|1|Packung|?
+Erdbeeren tiefgekühlt|1|Packung|?
+Ananasscheiben|1|Packung|?
+Cornflakes|1|Packung|?
+Müsli|1|Packung|?
+Erdbeermarmelade|1|Packung|?
+Zartbitterschokolade|1|Packung|?`.split('\n').map(line => {
+  const [name, amount, unit, check] = line.split('|');
+  return { name, amount: parseFloat(amount.replace(',', '.')), unit, check: !!check };
+});
+const ICONS = [
+  [/brühe/,'🍲'],[/marmelade/,'🍓'],[/tomate/,'🍅'],[/hähnchen|pute/,'🍗'],[/schwein|hack|salami|schinken/,'🥩'],[/wurst/,'🌭'],
+  [/eiernudel|makkaroni|nudel/,'🍝'],[/^eier/,'🥚'],[/milch/,'🥛'],[/joghurt|kefir/,'🥣'],[/käse/,'🧀'],
+  [/kartoffel/,'🥔'],[/zwiebel/,'🧅'],[/knoblauch/,'🧄'],[/karotte/,'🥕'],[/kürbis/,'🎃'],[/paprikapulver|curry/,'🧂'],[/paprika/,'🫑'],
+  [/avocado/,'🥑'],[/mango/,'🥭'],[/banane/,'🍌'],[/orange/,'🍊'],[/äpfel|apfel/,'🍎'],[/birne/,'🍐'],[/kiwi/,'🥝'],
+  [/himbeer|erdbeer/,'🍓'],[/heidelbeer/,'🫐'],[/ananas/,'🍍'],[/brot/,'🍞'],[/tortilla/,'🫓'],[/reis|quinoa/,'🍚'],
+  [/linsen|kichererbsen|bohnen|erbsen/,'🫘'],[/thunfisch/,'🐟'],[/mehl/,'🌾'],[/cashew|mandel|nüsse|nuss/,'🥜'],
+  [/keks/,'🍪'],[/tee/,'🍵'],[/bier/,'🍺'],[/schoko/,'🍫'],[/flakes|müsli/,'🥣'],[/mayo/,'🥫']
+];
+const icon = name => (ICONS.find(([re]) => re.test(name.toLowerCase())) || [0, '🛒'])[1];
+
+function pickPhoto(item) {
+  const input = el('input', { type: 'file', accept: 'image/*' });
+  input.onchange = () => {
+    const img = new Image();
+    img.onload = () => {
+      const c = el('canvas', { width: 120, height: 120 });
+      const side = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 120, 120);
+      item.img = c.toDataURL('image/jpeg', 0.8);
+      URL.revokeObjectURL(img.src);
+      save(); render();
+    };
+    img.src = URL.createObjectURL(input.files[0]);
+  };
+  input.click();
+}
+
+let items = START;
+try { items = JSON.parse(localStorage.getItem(KEY)) || START; } catch (e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(items)); }
+  catch (e) { $('msg').textContent = 'Achtung: Speichern geht in diesem Browser nicht.'; }
+}
+const num = v => Math.max(0, Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 1000) / 1000);
+const show = n => String(n).replace('.', ',');
+
+function el(tag, props) { return Object.assign(document.createElement(tag), props); }
+
+function unitSelect(select, value) {
+  UNITS.forEach(u => select.append(el('option', { value: u, textContent: u })));
+  select.value = value;
+}
+
+function render() {
+  const list = $('list');
+  list.textContent = '';
+  if (!items.length) list.append(el('p', { textContent: 'Noch nichts da.' }));
+  items.forEach((item, i) => {
+    const box = el('div', { className: 'item' });
+    const name = el('input', { className: 'name', value: item.name });
+    name.setAttribute('aria-label', 'Name');
+    name.onchange = () => { item.name = name.value.trim() || item.name; save(); render(); };
+    const amount = el('input', { className: 'amount', inputMode: 'decimal', value: show(item.amount) });
+    amount.setAttribute('aria-label', 'Menge');
+    amount.onchange = () => { item.amount = num(amount.value); save(); render(); };
+    const button = (text, label, className, action) => {
+      const b = el('button', { type: 'button', textContent: text, className });
+      b.setAttribute('aria-label', label);
+      b.onclick = () => { action(); save(); render(); };
+      return b;
+    };
+    const unit = el('select', {});
+    unit.setAttribute('aria-label', 'Einheit');
+    unitSelect(unit, item.unit);
+    unit.onchange = () => { item.unit = unit.value; save(); };
+    const row = el('div', { className: 'row' });
+    row.append(
+      button('−', 'Weniger', 'step', () => item.amount = num(item.amount - STEP[item.unit])),
+      amount,
+      button('+', 'Mehr', 'step', () => item.amount = num(item.amount + STEP[item.unit])),
+      unit,
+      button('✕', 'Löschen', 'del', () => { if (confirm(item.name + ' löschen?')) items.splice(i, 1); })
+    );
+    const top = el('div', { className: 'row' });
+    const pic = el('button', { type: 'button', className: 'pic', textContent: item.img ? '' : icon(item.name) });
+    pic.setAttribute('aria-label', 'Foto für ' + item.name);
+    if (item.img) pic.append(el('img', { src: item.img, alt: '' }));
+    pic.onclick = () => pickPhoto(item);
+    top.append(pic, name);
+    if (item.check) {
+      const ok = el('button', { type: 'button', className: 'check', textContent: 'Noch da?' });
+      ok.onclick = () => { item.check = false; save(); render(); };
+      top.append(ok);
+    }
+    box.append(top, row);
+    list.append(box);
+  });
+}
+
+function addItem(name, amount, unit) {
+  const same = items.find(x => x.name.toLowerCase() === name.toLowerCase() && x.unit === unit);
+  if (same) same.amount = num(same.amount + amount);
+  else items.push({ name, amount, unit });
+}
+
+unitSelect($('newUnit'), 'Stück');
+
+$('add').onsubmit = e => {
+  e.preventDefault();
+  const name = $('newName').value.trim();
+  if (!name) return;
+  addItem(name, num($('newAmount').value), $('newUnit').value);
+  $('newName').value = '';
+  save(); render();
+};
+
+$('import').onclick = () => {
+  const bad = [];
+  let count = 0;
+  $('importText').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+    const [name, amount, unit] = line.split(';').map(p => p.trim());
+    const u = UNITS.find(x => x.toLowerCase() === (unit || '').toLowerCase());
+    if (name && u && num(amount) > 0) { addItem(name, num(amount), u); count++; }
+    else bad.push(line);
+  });
+  $('importText').value = bad.join('\n');
+  save(); render();
+  alert(count + ' Zutaten hinzugefügt.' + (bad.length ? ' Nicht erkannte Zeilen stehen noch im Feld.' : ''));
+};
+
+$('export').onclick = () => {
+  $('importText').value = items.map(x => `${x.name}; ${show(x.amount)}; ${x.unit}`).join('\n');
+};
+
+const RECIPES = `Hähnchen-Paprika-Pfanne mit Reis;0;haehnchen:180,paprika:150,reis:75;Reis kochen. Hähnchen in Streifen scharf anbraten, Paprika dazugeben und garen, bis das Fleisch durch ist. Würzen.
+Hähnchen-Curry mit Mango;0;haehnchen:180,mango:100,curry,reis:75,joghurt;Hähnchen anbraten, Curry kurz mitrösten, Mango dazu und durchgaren. Vom Herd nehmen, Joghurt einrühren, mit Reis servieren.
+Hähnchen-Fajitas;0;haehnchen:150,paprika:120,zwiebel:60,tortilla;Fleisch und Gemüse in Streifen braten, bis das Fleisch durch ist. Tortillas erwärmen und füllen.
+Ofenhähnchen mit Kartoffeln;0;haehnchen:200,kartoffel:250,paprika:100;Kartoffeln in Spalten 20 Minuten bei 200 Grad backen. Gewürztes Hähnchen und Paprika dazu, weitere 25 Minuten.
+Schweinelende mit Ofenkartoffeln;0;schwein:200,kartoffel:250,zwiebel:80;Fleisch rundum anbraten. Mit Kartoffeln und Zwiebeln bei 180 Grad etwa 40 Minuten garen, dann kurz ruhen lassen.
+Schweinegeschnetzeltes mit Reis;0;schwein:180,zwiebel:70,reis:75,joghurt;Fleisch in Streifen mit Zwiebeln durchbraten. Vom Herd nehmen, Joghurt einrühren, mit Reis servieren.
+Makkaroni mit Hackfleischsauce;0;hack,nudel,tomatensauce,zwiebel:60;Zwiebel und Hack krümelig durchbraten, Tomatensauce zugeben, 10 Minuten köcheln. Mit Makkaroni mischen.
+Burger-Wraps;0;hack,tortilla,kaese,paprika:80;Hack gut durchbraten, mit Käse und Paprika in Tortillas rollen.
+Kürbis-Kartoffel-Suppe;1;kuerbis,kartoffel:150,zwiebel:60,bruehe;Alles würfeln, in Brühe weich kochen und pürieren.
+Karottensuppe mit Curry;1;karotte,zwiebel:60,curry,bruehe;Zwiebel und Curry anschwitzen, Karotten und Brühe dazu, weich kochen, pürieren.
+Kartoffel-Tortilla;1;ei,kartoffel:200,zwiebel:60;Kartoffelscheiben und Zwiebel in Öl weich braten, mit verquirlten Eiern mischen und von beiden Seiten stocken lassen.
+Käseomelett mit Paprika;1;ei,paprika:100,kaese;Paprika anbraten, Eier darübergießen, Käse aufstreuen und vollständig stocken lassen.
+Überbackene Makkaroni;1;nudel,tomatensauce,kaese;Nudeln kochen, mit Sauce mischen, mit Käse bei 200 Grad überbacken.
+Quinoa-Avocado-Bowl;1;quinoa,avocado:100,paprika:100,mango:80;Quinoa erwärmen und mit dem gewürfelten Rest anrichten.
+Gebratener Reis mit Ei;1;reis:75,ei,karotte,zwiebel:50;Reis kochen. Gemüse anbraten, Reis dazu, Eier unterrühren und durchgaren.
+Linseneintopf;1;linsen,karotte,zwiebel:60,kartoffel:150,bruehe;Alles in Brühe köcheln, bis Linsen und Gemüse weich sind.
+Kichererbsen-Curry;1;kichererbse,tomatensauce,curry,zwiebel:60;Zwiebel mit Curry anbraten, Kichererbsen und Sauce dazu, 15 Minuten köcheln.
+Thunfisch-Nudeln;0;thunfisch,nudel,tomatensauce;Sauce erwärmen, Thunfisch unterheben, mit Nudeln mischen.
+Obstsalat mit Joghurt;1;banane:100,orange:100,joghurt;Obst schneiden und mit Joghurt servieren.`.split('\n').map(line => {
+  const [title, veg, ing, steps] = line.split(';');
+  return { title, veg: veg === '1', steps, ing: ing.split(',').map(x => { const [key, g] = x.split(':'); return { key, g: +g || 0 }; }) };
+});
+const MATCH = {
+  haehnchen: /hähnchenbrust|hähnchenfilet|^hähnchen$/, schwein: /schwein|lende/, hack: /hack/, reis: /reis/, nudel: /makkaroni|nudel|spaghetti/,
+  paprika: /^paprika(?!pulver)/, curry: /curry/, joghurt: /joghurt/, mango: /mango/, zwiebel: /^zwiebel|^frühlingszwiebel/,
+  tortilla: /tortilla/, kartoffel: /kartoffel/, tomatensauce: /tomatensauce|passierte/, kaese: /käse(?!.*frisch)/, kuerbis: /kürbis/,
+  bruehe: /brühe/, karotte: /karotte|möhre/, ei: /^eier(?!nudel)/, quinoa: /quinoa/, avocado: /avocado/, linsen: /linsen/,
+  kichererbse: /kichererbse/, thunfisch: /thunfisch/, banane: /banane/, orange: /orange/
+};
+const find = key => items.find(x => x.amount > 0 && MATCH[key].test(x.name.toLowerCase()));
+let queue = [];
+
+const count = id => Math.max(0, Math.floor(+$(id).value || 0));
+// Ein Kind zählt als 0,6 Portionen
+const portions = () => count('adults') + 0.6 * count('kids') || 1;
+['adults', 'kids'].forEach(id => {
+  try { const v = localStorage.getItem('vorrat-' + id); if (v !== null) $(id).value = v; } catch (e) {}
+  $(id).onchange = () => {
+    try { localStorage.setItem('vorrat-' + id, $(id).value); } catch (e) {}
+    $('result').textContent = '';
+  };
+});
+
+function suggest() {
+  const veg = $('veg').checked;
+  if (!queue.length) queue = RECIPES.map(r => [Math.random(), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const fits = r => (!veg || r.veg) && r.ing.every(i => find(i.key));
+  const at = queue.findIndex(fits);
+  const box = $('result');
+  box.textContent = '';
+  if (at < 0) {
+    if (queue.length < RECIPES.length) { queue = []; return suggest(); }
+    box.append(el('p', { textContent: 'Kein passendes Rezept. Frag Claude nach neuen Ideen.' }));
+    return;
+  }
+  const r = queue.splice(at, 1)[0];
+  const persons = portions();
+  const list = el('ul', {});
+  r.ing.forEach(i => list.append(el('li', { textContent: find(i.key).name + (i.g ? ': ca. ' + Math.round(i.g * persons) + ' g' : '') })));
+  const cooked = el('button', { type: 'button', className: 'main', textContent: 'Gekocht: Mengen abziehen' });
+  cooked.onclick = () => {
+    const manual = [];
+    r.ing.forEach(i => {
+      const item = find(i.key);
+      if (!item) return;
+      if (i.g && (item.unit === 'kg' || item.unit === 'g')) item.amount = num(item.amount - i.g * persons / (item.unit === 'kg' ? 1000 : 1));
+      else manual.push(item.name);
+    });
+    save(); render(); cooked.disabled = true;
+    $('msg').textContent = 'Abgezogen.' + (manual.length ? ' Bitte selbst anpassen: ' + manual.join(', ') : '');
+  };
+  box.append(el('h3', { textContent: r.title }), list, el('p', { textContent: r.steps }), cooked);
+}
+$('recipe').onclick = suggest;
+
+$('ask').onclick = async () => {
+  const stock = items.filter(x => x.amount > 0);
+  if (!stock.length) { $('msg').textContent = 'Füge zuerst Zutaten hinzu.'; return; }
+  const wish = $('wish').value.trim();
+  const text = `Schlage mir ein Rezept für ${count('adults')} Erwachsene und ${count('kids')} Kinder vor. Nutze vor allem diese Vorräte, Salz, Pfeffer und Öl sind da:\n` +
+    stock.map(x => `- ${x.name}: ${show(x.amount)} ${x.unit}`).join('\n') +
+    (wish ? `\nWunsch: ${wish}` : '');
+  $('prompt').value = text;
+  $('prompt').hidden = false;
+  if (navigator.share) {
+    try { await navigator.share({ text }); $('msg').textContent = 'Geteilt.'; return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text); $('msg').textContent = 'Kopiert. Füge den Text bei Claude ein.'; }
+  catch (e) { $('msg').textContent = 'Kopiere den Text unten und füge ihn bei Claude ein.'; }
+};
+
+render();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+let installEvent;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
+$('install').onclick = async () => { $('install').hidden = true; await installEvent.prompt(); };
+</script>
+
+
+</body></html>
