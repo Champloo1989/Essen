@@ -37,6 +37,24 @@
 <button class="main" id="install" style="margin:0 0 14px" hidden="">App installieren</button>
 
 <section>
+  <details id="syncBox">
+    <summary>👨‍👩‍👧 Gemeinsame Liste <span id="syncState"></span></summary>
+    <div id="syncOff">
+      <p>Adresse deiner Firebase-Datenbank:</p>
+      <input id="dbUrl" style="width:100%" inputmode="url" placeholder="https://….firebasedatabase.app">
+      <button class="main" id="syncCreate">Gemeinsame Liste starten</button>
+      <p>Oder den Einladungslink einfügen:</p>
+      <input id="invite" style="width:100%" placeholder="Einladungslink">
+      <button class="main" id="syncJoin">Beitreten</button>
+    </div>
+    <div id="syncOn" hidden="">
+      <button class="main" id="syncShare">Einladungslink teilen</button>
+      <button class="main" id="syncStop">Dieses Handy trennen</button>
+    </div>
+  </details>
+</section>
+
+<section>
   <h2>Kassenbon einlesen</h2>
   <label for="photo">Foto oder Screenshot vom Lidl-Bon wählen</label>
   <input id="photo" type="file" accept="image/*" style="width:100%;margin-top:8px">
@@ -223,6 +241,8 @@ try {
 } catch (e) {}
 
 function save() {
+  items.forEach(x => { if (!x.id) x.id = newId(); });
+  setTimeout(() => sync(), 300);
   try { localStorage.setItem(KEY, JSON.stringify(items)); }
   catch (e) { $('msg').textContent = 'Achtung: Speichern geht in diesem Browser nicht.'; }
 }
@@ -795,7 +815,152 @@ $('bonAdd').onclick = () => {
   $('bonMsg').textContent = chosen.length + ' Artikel hinzugefügt.';
 };
 
+
+// ---- Gemeinsame Liste (Firebase Realtime Database) ----
+let shared = null, stream = null, busy = false, again = false;
+try { shared = JSON.parse(localStorage.getItem('vorrat-sync')); } catch (e) {}
+
+function newId() {
+  return Date.now().toString(36) + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join('');
+}
+// gleicher Text unabhängig von der Reihenfolge der Felder
+const stable = o => JSON.stringify(o, Object.keys(o).sort());
+const byId = list => Object.fromEntries(list.map(x => [x.id, JSON.parse(JSON.stringify(x))]));
+const endpoint = () => `${shared.url}/haushalte/${shared.code}.json`;
+const remember = () => localStorage.setItem('vorrat-sync', JSON.stringify(shared));
+const status = text => $('syncState').textContent = text;
+
+async function request(method, body) {
+  const res = await fetch(endpoint(), { method, cache: 'no-store', body: body && JSON.stringify(body) });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+// eigene Änderungen seit dem letzten Abgleich auf den Stand der Datenbank anwenden
+async function sync() {
+  if (!shared) return;
+  if (busy) { again = true; return; }
+  busy = true;
+  const link = shared;
+  try {
+    const data = await request('GET');
+    if (shared !== link) return;
+    if (!data || !data.items) throw new Error('leer');
+    const merged = data.items, changes = {};
+    const mine = byId(items), base = shared.base || {};
+    new Set([...Object.keys(mine), ...Object.keys(base)]).forEach(id => {
+      if (!mine[id]) { changes['items/' + id] = null; delete merged[id]; }
+      else if (!base[id] || stable(mine[id]) !== stable(base[id])) changes['items/' + id] = merged[id] = mine[id];
+    });
+    // Zutaten am selben Objekt aktualisieren, damit offene Aktionen gültig bleiben
+    const current = Object.fromEntries(items.map(x => [x.id, x]));
+    const changed = stable(mine) !== stable(merged) || Object.keys(merged).some(id => !mine[id] || stable(mine[id]) !== stable(merged[id]));
+    const next = Object.keys(merged).sort().map(id => {
+      const item = current[id] || {};
+      Object.keys(item).forEach(k => delete item[k]);
+      return Object.assign(item, merged[id]);
+    });
+    items.splice(0, items.length, ...next);
+    try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {}
+    if (changed) redraw();
+    const sent = byId(items);
+    if (Object.keys(changes).length) await request('PATCH', changes);
+    if (shared !== link) return;
+    shared.base = sent;
+    remember();
+    status('✓ verbunden');
+  } catch (e) {
+    status('⚠️ nicht abgeglichen');
+  } finally {
+    busy = false;
+    if (again) { again = false; sync(); }
+  }
+}
+
+// nicht neu zeichnen, während gerade getippt wird
+let waiting = false;
+function redraw() {
+  const a = document.activeElement;
+  if (a && a.closest('#list') && /INPUT|SELECT/.test(a.tagName)) {
+    if (!waiting) { waiting = true; a.addEventListener('blur', () => setTimeout(() => { waiting = false; redraw(); }, 200), { once: true }); }
+    return;
+  }
+  render();
+}
+
+function listen() {
+  if (stream) stream.close();
+  stream = null;
+  $('syncOff').hidden = !!shared;
+  $('syncOn').hidden = !shared;
+  if (!shared) return status('');
+  status('…');
+  stream = new EventSource(endpoint());
+  stream.addEventListener('put', () => sync());
+  stream.addEventListener('patch', () => sync());
+  sync();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+addEventListener('online', () => sync());
+
+const cleanUrl = url => url.trim().replace(/\/+$/, '');
+const validUrl = url => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(url);
+
+$('syncCreate').onclick = async () => {
+  const url = cleanUrl($('dbUrl').value);
+  if (!validUrl(url)) return alert('Bitte die Datenbank-Adresse aus Firebase einfügen.');
+  items.forEach(x => { if (!x.id) x.id = newId(); });
+  shared = { url, code: newId() + newId() };
+  try {
+    await request('PUT', { items: byId(items) });
+    shared.base = byId(items);
+    remember(); save(); listen();
+    alert('Geschafft. Teile jetzt den Einladungslink.');
+  } catch (e) { shared = null; alert('Verbindung fehlgeschlagen. Prüfe Adresse und Regeln in Firebase.'); }
+};
+
+async function join(text) {
+  let url, code;
+  try { [url, code] = atob(decodeURIComponent(text.split('#join=')[1].trim())).split('|'); } catch (e) {}
+  if (!url || !validUrl(url) || !/^[a-z0-9]{20,}$/.test(code || '')) return alert('Der Einladungslink ist ungültig.');
+  if (!confirm('Gemeinsamer Liste beitreten? Die Liste auf diesem Handy wird dadurch ersetzt.')) return;
+  const previous = shared;
+  shared = { url, code };
+  try {
+    const data = await request('GET');
+    if (!data || !data.items) throw new Error('leer');
+    items.splice(0, items.length, ...Object.keys(data.items).sort().map(id => data.items[id]));
+    shared.base = byId(items);
+    remember(); localStorage.setItem(KEY, JSON.stringify(items));
+    render(); listen();
+    alert('Verbunden.');
+  } catch (e) { shared = previous; alert('Beitreten fehlgeschlagen. Prüfe die Internetverbindung.'); }
+}
+$('syncJoin').onclick = () => join($('invite').value);
+
+$('syncShare').onclick = async () => {
+  const link = location.origin + location.pathname + '#join=' + btoa(shared.url + '|' + shared.code);
+  try {
+    if (navigator.share) await navigator.share({ text: link });
+    else { await navigator.clipboard.writeText(link); alert('Link kopiert.'); }
+  } catch (e) { if (e.name !== 'AbortError') prompt('Link kopieren:', link); }
+};
+
+$('syncStop').onclick = () => {
+  if (!confirm('Dieses Handy von der gemeinsamen Liste trennen?')) return;
+  shared = null;
+  localStorage.removeItem('vorrat-sync');
+  listen();
+};
+
+items.forEach((x, i) => { if (!x.id) x.id = 'a' + String(i).padStart(4, '0'); });
 render();
+listen();
+if (location.hash.startsWith('#join=')) {
+  const link = location.href;
+  history.replaceState(null, '', location.pathname);
+  join(link);
+}
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 let installEvent;
