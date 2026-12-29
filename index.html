@@ -34,6 +34,10 @@
 </head>
 <body>
 <h1>Mein Vorrat</h1>
+<select id="lang" aria-label="Sprache / Idioma" style="margin-bottom:12px">
+  <option value="de">🇩🇪 Deutsch</option>
+  <option value="es">🇪🇸 Español</option>
+</select>
 <button class="main" id="install" style="margin:0 0 14px" hidden="">App installieren</button>
 
 <section>
@@ -114,6 +118,19 @@ Kartoffeln; 2,5; kg"></textarea>
 </section>
 
 <script>
+// ---- Sprache ----
+let LANG = 'de';
+try { LANG = localStorage.getItem('vorrat-lang') || 'de'; } catch (e) {}
+const ES = {"Mein Vorrat": "Mi despensa", "App installieren": "Instalar la app", "👨‍👩‍👧 Gemeinsame Liste": "👨‍👩‍👧 Lista compartida", "Adresse deiner Firebase-Datenbank:": "Dirección de tu base de datos Firebase:", "Gemeinsame Liste starten": "Crear lista compartida", "Oder den Einladungslink einfügen:": "O pega el enlace de invitación:", "Einladungslink": "Enlace de invitación", "Beitreten": "Unirse", "Einladungslink teilen": "Compartir enlace de invitación", "Dieses Handy trennen": "Desconectar este móvil", "Kassenbon einlesen": "Leer ticket de compra", "Foto oder Screenshot vom Lidl-Bon wählen": "Elige una foto o captura del ticket de Lidl", "Ausgewählte zum Vorrat hinzufügen": "Añadir los seleccionados a la despensa", "Rezept": "Receta", "Erwachsene": "Adultos", "Kinder": "Niños", "vegetarisch": "vegetariana", "Rezept vorschlagen": "Proponer receta", "Neue Ideen von Claude holen": "Pedir ideas nuevas a Claude", "Wunsch an Claude, z. B. schnell": "Deseo para Claude, p. ej. rápido", "Vorratsliste an Claude teilen": "Compartir la despensa con Claude", "Einkaufszettel": "Lista de la compra", "Einkaufszettel teilen": "Compartir la lista de la compra", "Vorräte": "Despensa", "Neue Zutat": "Nuevo producto", "Menge": "Cantidad", "Einheit": "Unidad", "Hinzufügen": "Añadir", "Liste vom Kassenbon einfügen": "Pegar lista del ticket", "Eine Zutat pro Zeile:": "Un producto por línea:", "Name; Menge; Einheit": "Nombre; Cantidad; Unidad", "Zum Vorrat hinzufügen": "Añadir a la despensa", "Vorrat als Text anzeigen (Sicherung)": "Ver la despensa como texto (copia)", "Achtung: Speichern geht in diesem Browser nicht.": "Atención: este navegador no puede guardar.", "Noch nichts da.": "Todavía no hay nada.", "Weniger": "Menos", "Mehr": "Más", "Löschen": "Borrar", "{0} löschen?": "¿Borrar {0}?", "Foto für {0}": "Foto de {0}", "Noch da?": "¿Queda?", "✓ Auf dem Einkaufszettel": "✓ En la lista de la compra", "🛒 Auf den Einkaufszettel": "🛒 Añadir a la lista", "Wie viel {0} kaufen? ({1})": "¿Cuánto comprar de {0}? ({1})", "Bitte gib eine Zahl größer als 0 ein.": "Escribe un número mayor que 0.", "Gerade fehlt nichts.": "Ahora no falta nada.", "Gekauft": "Comprado", "{0}: {1} {2} kaufen (noch {3})": "{0}: comprar {1} {2} (quedan {3})", "Kopiert.": "Copiado.", "Einkaufszettel:": "Lista de la compra:", "{0} Zutaten hinzugefügt.": "{0} productos añadidos.", " Nicht erkannte Zeilen stehen noch im Feld.": " Las líneas no reconocidas siguen en el cuadro.", "Kein passendes Rezept. Frag Claude nach neuen Ideen.": "No hay ninguna receta adecuada. Pide ideas a Claude.", "Gekocht: Mengen abziehen": "Cocinado: restar cantidades", "Abgezogen.": "Restado.", " Bitte selbst anpassen: ": " Ajusta tú: ", "Füge zuerst Zutaten hinzu.": "Primero añade productos.", "Geteilt.": "Compartido.", "Kopiert. Füge den Text bei Claude ein.": "Copiado. Pega el texto en Claude.", "Kopiere den Text unten und füge ihn bei Claude ein.": "Copia el texto de abajo y pégalo en Claude.", "Bon wird gelesen, das kann eine Minute dauern …": "Leyendo el ticket, puede tardar un minuto …", "Das hat nicht geklappt. Prüfe die Internetverbindung und versuche es nochmal.": "No ha funcionado. Comprueba la conexión e inténtalo de nuevo.", "Keine Artikel erkannt. Ist der ganze Bon scharf zu sehen?": "No se ha reconocido nada. ¿Se ve el ticket entero y nítido?", "Achtung: Diesen Bon hast du schon eingelesen. ": "Atención: este ticket ya lo has leído. ", "{0} Artikel erkannt. Bitte kurz prüfen.": "{0} artículos reconocidos. Revísalos.", "{0} Artikel hinzugefügt.": "{0} artículos añadidos.", "✓ verbunden": "✓ conectado", "⚠️ nicht abgeglichen": "⚠️ sin sincronizar", "Bitte die Datenbank-Adresse aus Firebase einfügen.": "Pega la dirección de la base de datos de Firebase.", "Geschafft. Teile jetzt den Einladungslink.": "Listo. Ahora comparte el enlace de invitación.", "Verbindung fehlgeschlagen. Prüfe Adresse und Regeln in Firebase.": "Error de conexión. Revisa la dirección y las reglas en Firebase.", "Der Einladungslink ist ungültig.": "El enlace de invitación no es válido.", "Gemeinsamer Liste beitreten? Die Liste auf diesem Handy wird dadurch ersetzt.": "¿Unirse a la lista compartida? Se sustituirá la lista de este móvil.", "Verbunden.": "Conectado.", "Beitreten fehlgeschlagen. Prüfe die Internetverbindung.": "No se ha podido unir. Comprueba la conexión.", "Link kopiert.": "Enlace copiado.", "Link kopieren:": "Copiar enlace:", "Dieses Handy von der gemeinsamen Liste trennen?": "¿Desconectar este móvil de la lista compartida?", "🍎 Obst": "🍎 Fruta", "🥕 Gemüse": "🥕 Verdura", "🥩 Fleisch & Fisch": "🥩 Carne y pescado", "🧀 Milch, Käse & Eier": "🧀 Lácteos y huevos", "🍞 Brot & Backwaren": "🍞 Pan y bollería", "🥫 Vorratsschrank": "🥫 Despensa seca", "🧊 Tiefkühl": "🧊 Congelados", "🍫 Snacks & Süßes": "🍫 Snacks y dulces", "🥤 Getränke": "🥤 Bebidas", "🧽 Haushalt & Drogerie": "🧽 Hogar e higiene", "📦 Sonstiges": "📦 Otros", "Stück": "ud.", "Packung": "paquete"};
+const NAMES = {"Hähnchenbrust": "Pechuga de pollo", "Schweinelende am Stück": "Lomo de cerdo en trozo", "Hackfleisch (Burger Meat)": "Carne picada (Burger Meat)", "Putenbrust-Aufschnitt": "Pechuga de pavo en lonchas", "Salami": "Salami", "Serranoschinken": "Jamón serrano", "Bratwurst": "Salchichas Bratwurst", "Fuet": "Fuet", "Thunfisch": "Atún", "Eier M/L": "Huevos M/L", "Milch": "Leche", "Griechischer Joghurt": "Yogur griego", "Kefir": "Kéfir", "Reibekäse 4 Sorten": "Queso rallado 4 quesos", "Frischkäse light": "Queso de untar light", "Käsescheiben cremig": "Lonchas de queso cremoso", "Ziegenkäse": "Queso de cabra", "Käse am Stück (Mischung)": "Cuña de queso mezcla", "Käsesticks": "Sticks de queso", "Kartoffeln": "Patatas", "Zwiebeln": "Cebollas", "Frühlingszwiebeln": "Cebolletas", "Knoblauch": "Ajos", "Karotten": "Zanahorias", "Kürbis": "Calabaza", "Paprika rot": "Pimiento rojo", "Paprika bunt": "Pimiento tricolor", "Kirschtomaten": "Tomates cherry", "Tomaten": "Tomates", "Rucola": "Rúcula", "Salat": "Ensalada", "Gurke": "Pepino", "Avocado": "Aguacate", "Mango tiefgekühlt": "Mango congelado", "Mango": "Mango", "Bananen": "Plátanos", "Orangensaft": "Zumo de naranja", "Orangen": "Naranjas", "Äpfel": "Manzanas", "Birnen": "Peras", "Kiwi": "Kiwi", "Kakis": "Caquis", "Weintrauben": "Uvas", "Kirschen": "Cerezas", "Mandarinen": "Mandarinas", "Maronen": "Castañas", "Himbeeren": "Frambuesas", "Erdbeeren": "Fresas", "Erdbeeren tiefgekühlt": "Fresas congeladas", "Heidelbeeren tiefgekühlt": "Arándanos congelados", "Heidelbeeren": "Arándanos", "Ananasscheiben": "Piña en rodajas", "Brot": "Pan", "Brötchen": "Panecillos", "Semmelbrösel": "Pan rallado", "Weizentortillas": "Tortillas de trigo", "Fertige Kartoffel-Tortilla": "Tortilla de patatas preparada", "Makkaroni": "Macarrones", "Fadennudeln": "Fideos", "Eiernudeln (Nester)": "Nidos al huevo", "Basmatireis": "Arroz basmati", "Basmatireis (Becher)": "Arroz basmati (vasitos)", "Quinoa (Becher)": "Quinoa (vasitos)", "Linsen": "Lentejas", "Kichererbsen": "Garbanzos", "Weiße Bohnen": "Alubias blancas", "Erbsen": "Guisantes", "Weizenmehl": "Harina de trigo", "Vollkornmehl": "Harina integral", "Tomatensauce": "Tomate frito", "Fleischbrühe": "Caldo de carne", "Hühnerbrühe": "Caldo de pollo", "Curry": "Curry", "Paprikapulver (Pimentón)": "Pimentón", "Mayonnaise": "Mayonesa", "Cashews": "Anacardos", "Mandeln": "Almendras", "Walnüsse": "Nueces", "Haselnüsse": "Avellanas", "Pistazien": "Pistachos", "Gewürzkekse": "Galletas especiadas", "Digestive-Kekse": "Galletas digestive", "Campesinas-Kekse": "Galletas campesinas", "Cornflakes": "Cereales de maíz", "Müsli": "Muesli", "Zartbitterschokolade": "Chocolate negro", "Erdbeermarmelade": "Mermelada de fresa", "Grüner Tee": "Té verde", "Tee": "Té", "Bier Estrella Galicia": "Cerveza Estrella Galicia", "Bier alkoholfrei": "Cerveza sin alcohol", "Mineralwasser": "Agua mineral", "Toilettenpapier": "Papel higiénico", "Küchenpapier": "Papel de cocina", "Backpapier": "Papel de horno", "Taschentücher": "Pañuelos", "Müllbeutel": "Bolsas de basura", "Gefrierbeutel": "Bolsas de congelación", "Waschmittel": "Detergente", "Weichspüler": "Suavizante", "Fleckenentferner": "Quitamanchas", "Wäscheduftperlen": "Perlas perfumadas", "Klarspüler": "Abrillantador", "WC-Reiniger": "Gel WC", "Mikrofasertuch": "Bayeta microfibra", "Duschgel": "Gel de ducha", "Zahnpasta": "Pasta de dientes", "Deo": "Desodorante", "Pflaster": "Tiritas", "Spülmittel": "Lavavajillas a mano", "Spülmaschinentabs": "Pastillas para lavavajillas", "Shampoo": "Champú", "Handseife": "Jabón de manos", "Salz": "Sal", "Pfeffer": "Pimienta", "Olivenöl": "Aceite de oliva", "Essig": "Vinagre", "Zucker": "Azúcar", "Kaffee": "Café", "Magdalenas": "Magdalenas", "Croissants": "Cruasanes", "Cracker": "Quelitas", "Salzcracker": "Galletitas saladas", "Brotsticks": "Picos", "Snack Schinkengeschmack": "Snack sabor jamón", "Haarmaske": "Mascarilla para el pelo", "Brezel": "Bretzel", "Brezeln zum Aufbacken": "Pretzels para hornear", "Haribo": "Haribo"};
+const RECIPES_ES = "Sartén de pollo y pimiento con arroz|Cuece el arroz. Dora el pollo en tiras a fuego fuerte, añade el pimiento y cocina hasta que la carne esté hecha. Sazona.\nCurry de pollo con mango|Dora el pollo, tuesta un momento el curry, añade el mango y cocina bien. Retira del fuego, mezcla el yogur y sirve con arroz.\nFajitas de pollo|Saltea en tiras la carne y las verduras hasta que la carne esté hecha. Calienta las tortillas y rellénalas.\nPollo al horno con patatas|Hornea las patatas en gajos 20 minutos a 200 grados. Añade el pollo sazonado y el pimiento y hornea 25 minutos más.\nLomo de cerdo con patatas al horno|Dora la carne por todos lados. Hornea con patatas y cebolla a 180 grados unos 40 minutos y deja reposar.\nTiras de cerdo en salsa con arroz|Cocina bien la carne en tiras con la cebolla. Retira del fuego, mezcla el yogur y sirve con arroz.\nMacarrones con salsa de carne|Sofríe la cebolla y la carne picada hasta que esté hecha, añade el tomate y deja 10 minutos. Mezcla con los macarrones.\nWraps de hamburguesa|Cocina bien la carne picada y enróllala en las tortillas con queso y pimiento.\nCrema de calabaza y patata|Trocea todo, cuece en caldo hasta que esté tierno y tritura.\nCrema de zanahoria al curry|Sofríe la cebolla con el curry, añade zanahorias y caldo, cuece y tritura.\nTortilla de patatas|Fríe las patatas y la cebolla hasta que estén tiernas, mezcla con huevo batido y cuaja por los dos lados.\nTortilla francesa con pimiento y queso|Saltea el pimiento, vierte los huevos, añade el queso y cuaja del todo.\nMacarrones gratinados|Cuece la pasta, mezcla con el tomate y gratina con queso a 200 grados.\nBol de quinoa y aguacate|Calienta la quinoa y sírvela con el resto en dados.\nArroz salteado con huevo|Cuece el arroz. Saltea las verduras, añade el arroz y los huevos y cocina bien.\nGuiso de lentejas|Cuece todo en caldo hasta que las lentejas y las verduras estén tiernas.\nCurry de garbanzos|Sofríe la cebolla con el curry, añade garbanzos y tomate y cocina 15 minutos.\nPasta con atún|Calienta la salsa, añade el atún y mezcla con la pasta.\nMacedonia con yogur|Trocea la fruta y sírvela con yogur.".split('\n');
+function t(text, ...args) {
+  const out = LANG === 'es' && ES[text] !== undefined ? ES[text] : text;
+  return out.replace(/\{(\d)\}/g, (_, i) => args[i]);
+}
+const tn = name => LANG === 'es' && NAMES[name] || name;
+// auf Spanisch eingetippte Namen wieder dem deutschen Produkt zuordnen
+const toDe = name => Object.keys(NAMES).find(k => NAMES[k].toLowerCase() === name.toLowerCase()) || name;
 const UNITS = ['Stück', 'kg', 'g', 'l', 'ml', 'Packung'];
 const STEP = { 'Stück': 1, kg: 0.1, g: 100, l: 0.5, ml: 100, Packung: 0.5 };
 // bis zu dieser Menge gilt etwas als knapp
@@ -252,7 +269,7 @@ const show = n => String(n).replace('.', ',');
 function el(tag, props) { return Object.assign(document.createElement(tag), props); }
 
 function unitSelect(select, value) {
-  UNITS.forEach(u => select.append(el('option', { value: u, textContent: u })));
+  UNITS.forEach(u => select.append(el('option', { value: u, textContent: t(u) })));
   select.value = value;
 }
 
@@ -265,25 +282,25 @@ function render() {
     const count = items.filter(x => group(x.name) === title).length;
     if (!count) return;
     boxes[title] = section(list, title);
-    boxes[title].firstChild.textContent = `${title} (${count})`;
+    boxes[title].firstChild.textContent = `${t(title)} (${count})`;
   });
-  if (!items.length) list.append(el('p', { textContent: 'Noch nichts da.' }));
+  if (!items.length) list.append(el('p', { textContent: t('Noch nichts da.') }));
   items.forEach((item, i) => {
     const box = el('div', { className: 'item' });
-    const name = el('input', { className: 'name', value: item.name });
+    const name = el('input', { className: 'name', value: tn(item.name) });
     name.setAttribute('aria-label', 'Name');
-    name.onchange = () => { item.name = name.value.trim() || item.name; save(); render(); };
+    name.onchange = () => { item.name = toDe(name.value.trim()) || item.name; save(); render(); };
     const amount = el('input', { className: 'amount', inputMode: 'decimal', value: show(item.amount) });
-    amount.setAttribute('aria-label', 'Menge');
+    amount.setAttribute('aria-label', t('Menge'));
     amount.onchange = () => { item.amount = num(amount.value); save(); render(); };
     const button = (text, label, className, action) => {
       const b = el('button', { type: 'button', textContent: text, className });
-      b.setAttribute('aria-label', label);
+      b.setAttribute('aria-label', t(label));
       b.onclick = () => { action(); save(); render(); };
       return b;
     };
     const unit = el('select', {});
-    unit.setAttribute('aria-label', 'Einheit');
+    unit.setAttribute('aria-label', t('Einheit'));
     unitSelect(unit, item.unit);
     unit.onchange = () => { item.unit = unit.value; delete item.buy; save(); render(); };
     const row = el('div', { className: 'row' });
@@ -292,16 +309,16 @@ function render() {
       amount,
       button('+', 'Mehr', 'step', () => item.amount = num(item.amount + STEP[item.unit])),
       unit,
-      button('✕', 'Löschen', 'del', () => { if (confirm(item.name + ' löschen?')) items.splice(i, 1); })
+      button('✕', 'Löschen', 'del', () => { if (confirm(t('{0} löschen?', tn(item.name)))) items.splice(i, 1); })
     );
     const top = el('div', { className: 'row' });
     const pic = el('button', { type: 'button', className: 'pic', textContent: item.img ? '' : icon(item.name) });
-    pic.setAttribute('aria-label', 'Foto für ' + item.name);
+    pic.setAttribute('aria-label', t('Foto für {0}', tn(item.name)));
     if (item.img) pic.append(el('img', { src: item.img, alt: '' }));
     pic.onclick = () => pickPhoto(item);
     top.append(pic, name);
     if (item.check) {
-      const ok = el('button', { type: 'button', className: 'check', textContent: 'Noch da?' });
+      const ok = el('button', { type: 'button', className: 'check', textContent: t('Noch da?') });
       ok.onclick = () => { item.check = false; save(); render(); };
       top.append(ok);
     }
@@ -309,7 +326,7 @@ function render() {
     const cart = el('button', { type: 'button', className: 'cart' });
     const mark = () => {
       const auto = item.amount <= LOW[item.unit];
-      cart.textContent = item.wanted || auto ? '✓ Auf dem Einkaufszettel' : '🛒 Auf den Einkaufszettel';
+      cart.textContent = t(item.wanted || auto ? '✓ Auf dem Einkaufszettel' : '🛒 Auf den Einkaufszettel');
       cart.classList.toggle('on', item.wanted || auto);
       cart.disabled = auto;
     };
@@ -364,9 +381,9 @@ const buyAmount = item => item.buy || REFILL[item.unit];
 
 // fragt die Einkaufsmenge ab, false bei Abbrechen
 function askAmount(item) {
-  const input = prompt(`Wie viel ${item.name} kaufen? (${item.unit})`, show(buyAmount(item)));
+  const input = prompt(t('Wie viel {0} kaufen? ({1})', tn(item.name), t(item.unit)), show(buyAmount(item)));
   if (input === null) return false;
-  if (!num(input)) { alert('Bitte gib eine Zahl größer als 0 ein.'); return askAmount(item); }
+  if (!num(input)) { alert(t('Bitte gib eine Zahl größer als 0 ein.')); return askAmount(item); }
   item.buy = num(input);
   return true;
 }
@@ -374,12 +391,12 @@ function askAmount(item) {
 function renderShop() {
   const shop = $('shop');
   shop.textContent = '';
-  if (!low().length) shop.append(el('p', { textContent: 'Gerade fehlt nichts.' }));
+  if (!low().length) shop.append(el('p', { textContent: t('Gerade fehlt nichts.') }));
   low().forEach(item => {
-    const done = el('button', { type: 'button', textContent: 'Gekauft' });
+    const done = el('button', { type: 'button', textContent: t('Gekauft') });
     done.onclick = () => { item.amount = num(item.amount + buyAmount(item)); delete item.buy; item.wanted = false; item.check = false; save(); render(); };
-    const label = el('span', { className: 'name', textContent: `${icon(item.name)} ${item.name}: ${show(buyAmount(item))} ${item.unit} kaufen (noch ${show(item.amount)})` });
-    const change = el('button', { type: 'button', textContent: 'Menge' });
+    const label = el('span', { className: 'name', textContent: icon(item.name) + ' ' + t('{0}: {1} {2} kaufen (noch {3})', tn(item.name), show(buyAmount(item)), t(item.unit), show(item.amount)) });
+    const change = el('button', { type: 'button', textContent: t('Menge') });
     change.onclick = () => { if (askAmount(item)) { save(); renderShop(); } };
     const row = el('div', { className: 'row' });
     row.append(label, change, done);
@@ -388,11 +405,11 @@ function renderShop() {
 }
 
 $('shareShop').onclick = async () => {
-  if (!low().length) return alert('Gerade fehlt nichts.');
-  const text = 'Einkaufszettel:\n' + low().map(x => `- ${x.name}: ${show(buyAmount(x))} ${x.unit}`).join('\n');
+  if (!low().length) return alert(t('Gerade fehlt nichts.'));
+  const text = t('Einkaufszettel:') + '\n' + low().map(x => `- ${tn(x.name)}: ${show(buyAmount(x))} ${t(x.unit)}`).join('\n');
   try {
     if (navigator.share) await navigator.share({ text });
-    else { await navigator.clipboard.writeText(text); alert('Kopiert.'); }
+    else { await navigator.clipboard.writeText(text); alert(t('Kopiert.')); }
   } catch (e) { if (e.name !== 'AbortError') alert(text); }
 };
 
@@ -406,7 +423,7 @@ unitSelect($('newUnit'), 'Stück');
 
 $('add').onsubmit = e => {
   e.preventDefault();
-  const name = $('newName').value.trim();
+  const name = toDe($('newName').value.trim());
   if (!name) return;
   addItem(name, num($('newAmount').value), $('newUnit').value);
   $('newName').value = '';
@@ -418,17 +435,17 @@ $('import').onclick = () => {
   let count = 0;
   $('importText').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
     const [name, amount, unit] = line.split(';').map(p => p.trim());
-    const u = UNITS.find(x => x.toLowerCase() === (unit || '').toLowerCase());
-    if (name && u && num(amount) > 0) { addItem(name, num(amount), u); count++; }
+    const u = UNITS.find(x => [x, t(x)].some(v => v.toLowerCase() === (unit || '').toLowerCase()));
+    if (name && u && num(amount) > 0) { addItem(toDe(name), num(amount), u); count++; }
     else bad.push(line);
   });
   $('importText').value = bad.join('\n');
   save(); render();
-  alert(count + ' Zutaten hinzugefügt.' + (bad.length ? ' Nicht erkannte Zeilen stehen noch im Feld.' : ''));
+  alert(t('{0} Zutaten hinzugefügt.', count) + (bad.length ? t(' Nicht erkannte Zeilen stehen noch im Feld.') : ''));
 };
 
 $('export').onclick = () => {
-  $('importText').value = items.map(x => `${x.name}; ${show(x.amount)}; ${x.unit}`).join('\n');
+  $('importText').value = items.map(x => `${tn(x.name)}; ${show(x.amount)}; ${t(x.unit)}`).join('\n');
 };
 
 const RECIPES = `Hähnchen-Paprika-Pfanne mit Reis;0;haehnchen:180,paprika:150,reis:75;Reis kochen. Hähnchen in Streifen scharf anbraten, Paprika dazugeben und garen, bis das Fleisch durch ist. Würzen.
@@ -474,6 +491,8 @@ const portions = () => count('adults') + 0.6 * count('kids') || 1;
   };
 });
 
+if (LANG === 'es') RECIPES.forEach((r, i) => [r.title, r.steps] = RECIPES_ES[i].split('|'));
+
 function suggest() {
   const veg = $('veg').checked;
   if (!queue.length) queue = RECIPES.map(r => [Math.random(), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -483,24 +502,24 @@ function suggest() {
   box.textContent = '';
   if (at < 0) {
     if (queue.length < RECIPES.length) { queue = []; return suggest(); }
-    box.append(el('p', { textContent: 'Kein passendes Rezept. Frag Claude nach neuen Ideen.' }));
+    box.append(el('p', { textContent: t('Kein passendes Rezept. Frag Claude nach neuen Ideen.') }));
     return;
   }
   const r = queue.splice(at, 1)[0];
   const persons = portions();
   const list = el('ul', {});
-  r.ing.forEach(i => list.append(el('li', { textContent: find(i.key).name + (i.g ? ': ca. ' + Math.round(i.g * persons) + ' g' : '') })));
-  const cooked = el('button', { type: 'button', className: 'main', textContent: 'Gekocht: Mengen abziehen' });
+  r.ing.forEach(i => list.append(el('li', { textContent: tn(find(i.key).name) + (i.g ? ': ca. ' + Math.round(i.g * persons) + ' g' : '') })));
+  const cooked = el('button', { type: 'button', className: 'main', textContent: t('Gekocht: Mengen abziehen') });
   cooked.onclick = () => {
     const manual = [];
     r.ing.forEach(i => {
       const item = find(i.key);
       if (!item) return;
       if (i.g && (item.unit === 'kg' || item.unit === 'g')) item.amount = num(item.amount - i.g * persons / (item.unit === 'kg' ? 1000 : 1));
-      else manual.push(item.name);
+      else manual.push(tn(item.name));
     });
     save(); render(); cooked.disabled = true;
-    $('msg').textContent = 'Abgezogen.' + (manual.length ? ' Bitte selbst anpassen: ' + manual.join(', ') : '');
+    $('msg').textContent = t('Abgezogen.') + (manual.length ? t(' Bitte selbst anpassen: ') + manual.join(', ') : '');
   };
   box.append(el('h3', { textContent: r.title }), list, el('p', { textContent: r.steps }), cooked);
 }
@@ -508,19 +527,22 @@ $('recipe').onclick = suggest;
 
 $('ask').onclick = async () => {
   const stock = items.filter(x => x.amount > 0 && !HOUSE.includes(x.name));
-  if (!stock.length) { $('msg').textContent = 'Füge zuerst Zutaten hinzu.'; return; }
+  if (!stock.length) { $('msg').textContent = t('Füge zuerst Zutaten hinzu.'); return; }
   const wish = $('wish').value.trim();
-  const text = `Schlage mir ein Rezept für ${count('adults')} Erwachsene und ${count('kids')} Kinder vor. Nutze vor allem diese Vorräte, Salz, Pfeffer und Öl sind da:\n` +
-    stock.map(x => `- ${x.name}: ${show(x.amount)} ${x.unit}`).join('\n') +
-    (wish ? `\nWunsch: ${wish}` : '');
+  const es = LANG === 'es';
+  const head = es
+    ? `Propón una receta para ${count('adults')} adultos y ${count('kids')} niños. Usa sobre todo estos productos; hay sal, pimienta y aceite:\n`
+    : `Schlage mir ein Rezept für ${count('adults')} Erwachsene und ${count('kids')} Kinder vor. Nutze vor allem diese Vorräte, Salz, Pfeffer und Öl sind da:\n`;
+  const text = head + stock.map(x => `- ${tn(x.name)}: ${show(x.amount)} ${t(x.unit)}`).join('\n') +
+    (wish ? `\n${es ? 'Deseo' : 'Wunsch'}: ${wish}` : '');
   $('prompt').value = text;
   $('prompt').hidden = false;
   if (navigator.share) {
-    try { await navigator.share({ text }); $('msg').textContent = 'Geteilt.'; return; }
+    try { await navigator.share({ text }); $('msg').textContent = t('Geteilt.'); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(text); $('msg').textContent = 'Kopiert. Füge den Text bei Claude ein.'; }
-  catch (e) { $('msg').textContent = 'Kopiere den Text unten und füge ihn bei Claude ein.'; }
+  try { await navigator.clipboard.writeText(text); $('msg').textContent = t('Kopiert. Füge den Text bei Claude ein.'); }
+  catch (e) { $('msg').textContent = t('Kopiere den Text unten und füge ihn bei Claude ein.'); }
 };
 
 // ---- Kassenbon lesen ----
@@ -759,7 +781,7 @@ $('photo').onchange = async () => {
   $('photo').disabled = true;
   $('bonList').textContent = '';
   $('bonAdd').hidden = true;
-  $('bonMsg').textContent = 'Bon wird gelesen, das kann eine Minute dauern …';
+  $('bonMsg').textContent = t('Bon wird gelesen, das kann eine Minute dauern …');
   try {
     await loadOcr();
     const worker = await Tesseract.createWorker('eng');
@@ -771,7 +793,7 @@ $('photo').onchange = async () => {
     bonId = date && total ? date[0] + ' ' + total[1] : '';
     showBon();
   } catch (e) {
-    $('bonMsg').textContent = 'Das hat nicht geklappt. Prüfe die Internetverbindung und versuche es nochmal.';
+    $('bonMsg').textContent = t('Das hat nicht geklappt. Prüfe die Internetverbindung und versuche es nochmal.');
   }
   $('photo').disabled = false;
   $('photo').value = '';
@@ -785,18 +807,18 @@ function showBon() {
     box.onchange = () => p.skip = !box.checked;
     p.skip = !p.known;
     const amount = el('input', { className: 'amount', inputMode: 'decimal', value: show(p.amount) });
-    amount.setAttribute('aria-label', 'Menge ' + p.name);
+    amount.setAttribute('aria-label', t('Menge') + ' ' + tn(p.name));
     amount.onchange = () => p.amount = num(amount.value);
     const label = el('label', { className: 'name' });
-    label.append(box, ' ' + p.name);
+    label.append(box, ' ' + tn(p.name));
     const row = el('div', { className: 'row' });
-    row.append(label, amount, el('span', { textContent: p.unit }));
+    row.append(label, amount, el('span', { textContent: t(p.unit) }));
     list.append(row);
   });
   $('bonAdd').hidden = !pending.length;
-  $('bonMsg').textContent = !pending.length ? 'Keine Artikel erkannt. Ist der ganze Bon scharf zu sehen?'
-    : (seen().includes(bonId) ? 'Achtung: Diesen Bon hast du schon eingelesen. ' : '') +
-      pending.length + ' Artikel erkannt. Bitte kurz prüfen.';
+  $('bonMsg').textContent = !pending.length ? t('Keine Artikel erkannt. Ist der ganze Bon scharf zu sehen?')
+    : (seen().includes(bonId) ? t('Achtung: Diesen Bon hast du schon eingelesen. ') : '') +
+      t('{0} Artikel erkannt. Bitte kurz prüfen.', pending.length);
 }
 
 $('bonAdd').onclick = () => {
@@ -812,7 +834,7 @@ $('bonAdd').onclick = () => {
   pending = [];
   $('bonList').textContent = '';
   $('bonAdd').hidden = true;
-  $('bonMsg').textContent = chosen.length + ' Artikel hinzugefügt.';
+  $('bonMsg').textContent = t('{0} Artikel hinzugefügt.', chosen.length);
 };
 
 
@@ -828,7 +850,7 @@ const stable = o => JSON.stringify(o, Object.keys(o).sort());
 const byId = list => Object.fromEntries(list.map(x => [x.id, JSON.parse(JSON.stringify(x))]));
 const endpoint = () => `${shared.url}/haushalte/${shared.code}.json`;
 const remember = () => localStorage.setItem('vorrat-sync', JSON.stringify(shared));
-const status = text => $('syncState').textContent = text;
+const status = text => $('syncState').textContent = t(text);
 
 async function request(method, body) {
   const res = await fetch(endpoint(), { method, cache: 'no-store', body: body && JSON.stringify(body) });
@@ -908,22 +930,22 @@ const validUrl = url => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|
 
 $('syncCreate').onclick = async () => {
   const url = cleanUrl($('dbUrl').value);
-  if (!validUrl(url)) return alert('Bitte die Datenbank-Adresse aus Firebase einfügen.');
+  if (!validUrl(url)) return alert(t('Bitte die Datenbank-Adresse aus Firebase einfügen.'));
   items.forEach(x => { if (!x.id) x.id = newId(); });
   shared = { url, code: newId() + newId() };
   try {
     await request('PUT', { items: byId(items) });
     shared.base = byId(items);
     remember(); save(); listen();
-    alert('Geschafft. Teile jetzt den Einladungslink.');
-  } catch (e) { shared = null; alert('Verbindung fehlgeschlagen. Prüfe Adresse und Regeln in Firebase.'); }
+    alert(t('Geschafft. Teile jetzt den Einladungslink.'));
+  } catch (e) { shared = null; alert(t('Verbindung fehlgeschlagen. Prüfe Adresse und Regeln in Firebase.')); }
 };
 
 async function join(text) {
   let url, code;
   try { [url, code] = atob(decodeURIComponent(text.split('#join=')[1].trim())).split('|'); } catch (e) {}
-  if (!url || !validUrl(url) || !/^[a-z0-9]{20,}$/.test(code || '')) return alert('Der Einladungslink ist ungültig.');
-  if (!confirm('Gemeinsamer Liste beitreten? Die Liste auf diesem Handy wird dadurch ersetzt.')) return;
+  if (!url || !validUrl(url) || !/^[a-z0-9]{20,}$/.test(code || '')) return alert(t('Der Einladungslink ist ungültig.'));
+  if (!confirm(t('Gemeinsamer Liste beitreten? Die Liste auf diesem Handy wird dadurch ersetzt.'))) return;
   const previous = shared;
   shared = { url, code };
   try {
@@ -933,8 +955,8 @@ async function join(text) {
     shared.base = byId(items);
     remember(); localStorage.setItem(KEY, JSON.stringify(items));
     render(); listen();
-    alert('Verbunden.');
-  } catch (e) { shared = previous; alert('Beitreten fehlgeschlagen. Prüfe die Internetverbindung.'); }
+    alert(t('Verbunden.'));
+  } catch (e) { shared = previous; alert(t('Beitreten fehlgeschlagen. Prüfe die Internetverbindung.')); }
 }
 $('syncJoin').onclick = () => join($('invite').value);
 
@@ -942,15 +964,34 @@ $('syncShare').onclick = async () => {
   const link = location.origin + location.pathname + '#join=' + btoa(shared.url + '|' + shared.code);
   try {
     if (navigator.share) await navigator.share({ text: link });
-    else { await navigator.clipboard.writeText(link); alert('Link kopiert.'); }
-  } catch (e) { if (e.name !== 'AbortError') prompt('Link kopieren:', link); }
+    else { await navigator.clipboard.writeText(link); alert(t('Link kopiert.')); }
+  } catch (e) { if (e.name !== 'AbortError') prompt(t('Link kopieren:'), link); }
 };
 
 $('syncStop').onclick = () => {
-  if (!confirm('Dieses Handy von der gemeinsamen Liste trennen?')) return;
+  if (!confirm(t('Dieses Handy von der gemeinsamen Liste trennen?'))) return;
   shared = null;
   localStorage.removeItem('vorrat-sync');
   listen();
+};
+
+if (LANG === 'es') {
+  document.documentElement.lang = 'es';
+  document.title = t('Mein Vorrat');
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node; (node = walker.nextNode());) {
+    const text = node.textContent.trim();
+    if (ES[text]) node.textContent = node.textContent.replace(text, ES[text]);
+  }
+  document.querySelectorAll('[placeholder], [aria-label]').forEach(e => {
+    ['placeholder', 'aria-label'].forEach(a => { if (ES[e.getAttribute(a)]) e.setAttribute(a, ES[e.getAttribute(a)]); });
+  });
+  $('importText').placeholder = 'Huevos; 10; ud.\nPatatas; 2,5; kg';
+}
+$('lang').value = LANG;
+$('lang').onchange = () => {
+  try { localStorage.setItem('vorrat-lang', $('lang').value); } catch (e) {}
+  location.reload();
 };
 
 items.forEach((x, i) => { if (!x.id) x.id = 'a' + String(i).padStart(4, '0'); });
