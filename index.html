@@ -18,6 +18,10 @@
   .row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
   .row .name { flex: 1; min-width: 0; }
   .item { border-bottom: 1px solid #e4e8e1; padding-bottom: 8px; }
+  .group { border-bottom: 1px solid #c5ccc2; }
+  .group > summary { padding: 14px 2px; font-size: 1.05rem; }
+  .cart { width: 100%; margin-top: 6px; }
+  .cart.on { background: #e3f0e5; border-color: #2f6b3f; color: #2f6b3f; }
   .pic { width: 56px; height: 56px; padding: 0; flex: none; font-size: 30px; overflow: hidden; }
   .pic img { width: 100%; height: 100%; display: block; }
   .check { background: #fff3cd; font-size: .8rem; }
@@ -70,8 +74,6 @@
 <section>
   <h2>Vorräte</h2>
   <div id="list"></div>
-  <h2 style="margin-top:16px">Haushalt</h2>
-  <div id="house"></div>
   <form id="add">
     <div class="row"><input class="name" id="newName" placeholder="Neue Zutat" required=""></div>
     <div class="row">
@@ -237,8 +239,14 @@ function unitSelect(select, value) {
 function render() {
   const list = $('list');
   list.textContent = '';
-  $('house').textContent = '';
   renderShop();
+  const boxes = {};
+  GROUPS.forEach(title => {
+    const count = items.filter(x => group(x.name) === title).length;
+    if (!count) return;
+    boxes[title] = section(list, title);
+    boxes[title].firstChild.textContent = `${title} (${count})`;
+  });
   if (!items.length) list.append(el('p', { textContent: 'Noch nichts da.' }));
   items.forEach((item, i) => {
     const box = el('div', { className: 'item' });
@@ -257,7 +265,7 @@ function render() {
     const unit = el('select', {});
     unit.setAttribute('aria-label', 'Einheit');
     unitSelect(unit, item.unit);
-    unit.onchange = () => { item.unit = unit.value; save(); renderShop(); };
+    unit.onchange = () => { item.unit = unit.value; delete item.buy; save(); render(); };
     const row = el('div', { className: 'row' });
     row.append(
       button('−', 'Weniger', 'step', () => item.amount = num(item.amount - STEP[item.unit])),
@@ -278,11 +286,70 @@ function render() {
       top.append(ok);
     }
     box.append(top, row);
-    (HOUSE.includes(item.name) ? $('house') : list).append(box);
+    const cart = el('button', { type: 'button', className: 'cart' });
+    const mark = () => {
+      const auto = item.amount <= LOW[item.unit];
+      cart.textContent = item.wanted || auto ? '✓ Auf dem Einkaufszettel' : '🛒 Auf den Einkaufszettel';
+      cart.classList.toggle('on', item.wanted || auto);
+      cart.disabled = auto;
+    };
+    cart.onclick = () => {
+      if (item.wanted) { item.wanted = false; delete item.buy; }
+      else if (askAmount(item)) item.wanted = true;
+      save(); mark(); renderShop();
+    };
+    mark();
+    box.append(cart);
+    boxes[group(item.name)].append(box);
   });
 }
 
-const low = () => items.filter(x => x.amount <= LOW[x.unit]);
+const low = () => items.filter(x => x.wanted || x.amount <= LOW[x.unit]);
+
+// Reihenfolge der Prüfung: die erste passende Regel gewinnt
+const RULES = [
+  ['🧊 Tiefkühl', /tiefgekühlt/],
+  ['🥫 Vorratsschrank', /brühe|tomatensauce|marmelade|paprikapulver|curry|mayo|scheiben$|semmelbrösel/],
+  ['🥤 Getränke', /saft|bier|wasser|tee$|kaffee/],
+  ['🍫 Snacks & Süßes', /keks|cashew|mandel|nüsse|pistazie|schoko|haribo|cracker|brotsticks|snack|magdalena|maronen/],
+  ['🍞 Brot & Backwaren', /brot|brötchen|tortilla|croissant|brez/],
+  ['🥩 Fleisch & Fisch', /hähnchen|schwein|hack|pute|salami|schinken|wurst|fuet|thunfisch/],
+  ['🧀 Milch, Käse & Eier', /milch|joghurt|kefir|käse|^eier(?!nudel)/],
+  ['🥕 Gemüse', /kartoffel(?!-tortilla)|zwiebel|knoblauch|karotte|kürbis|paprika|tomate|rucola|salat|gurke|avocado/],
+  ['🍎 Obst', /banane|orange|äpfel|apfel|birne|kiwi|kaki|traube|kirsche|mandarine|beere|mango/],
+  ['🥫 Vorratsschrank', /reis|nudel|makkaroni|quinoa|linsen|erbsen|bohnen|mehl|salz|pfeffer|öl$|essig|zucker|flakes|müsli/]
+];
+const GROUPS = ['🍎 Obst', '🥕 Gemüse', '🥩 Fleisch & Fisch', '🧀 Milch, Käse & Eier', '🍞 Brot & Backwaren', '🥫 Vorratsschrank', '🧊 Tiefkühl', '🍫 Snacks & Süßes', '🥤 Getränke', '🧽 Haushalt & Drogerie', '📦 Sonstiges'];
+const HOUSE_EXTRA = ['Haarmaske'];
+function group(name) {
+  if (HOUSE.includes(name) || HOUSE_EXTRA.includes(name)) return '🧽 Haushalt & Drogerie';
+  return (RULES.find(([, re]) => re.test(name.toLowerCase())) || ['📦 Sonstiges'])[0];
+}
+
+let open = new Set();
+try { open = new Set(JSON.parse(localStorage.getItem('vorrat-open')) || []); } catch (e) {}
+
+function section(parent, title) {
+  const d = el('details', { className: 'group', open: open.has(title) });
+  d.append(el('summary', {}));
+  d.ontoggle = () => {
+    d.open ? open.add(title) : open.delete(title);
+    try { localStorage.setItem('vorrat-open', JSON.stringify([...open])); } catch (e) {}
+  };
+  parent.append(d);
+  return d;
+}
+
+const buyAmount = item => item.buy || REFILL[item.unit];
+
+// fragt die Einkaufsmenge ab, false bei Abbrechen
+function askAmount(item) {
+  const input = prompt(`Wie viel ${item.name} kaufen? (${item.unit})`, show(buyAmount(item)));
+  if (input === null) return false;
+  if (!num(input)) { alert('Bitte gib eine Zahl größer als 0 ein.'); return askAmount(item); }
+  item.buy = num(input);
+  return true;
+}
 
 function renderShop() {
   const shop = $('shop');
@@ -290,17 +357,19 @@ function renderShop() {
   if (!low().length) shop.append(el('p', { textContent: 'Gerade fehlt nichts.' }));
   low().forEach(item => {
     const done = el('button', { type: 'button', textContent: 'Gekauft' });
-    done.onclick = () => { item.amount = num(item.amount + REFILL[item.unit]); item.check = false; save(); render(); };
-    const label = el('span', { className: 'name', textContent: `${icon(item.name)} ${item.name} (noch ${show(item.amount)} ${item.unit})` });
+    done.onclick = () => { item.amount = num(item.amount + buyAmount(item)); delete item.buy; item.wanted = false; item.check = false; save(); render(); };
+    const label = el('span', { className: 'name', textContent: `${icon(item.name)} ${item.name}: ${show(buyAmount(item))} ${item.unit} kaufen (noch ${show(item.amount)})` });
+    const change = el('button', { type: 'button', textContent: 'Menge' });
+    change.onclick = () => { if (askAmount(item)) { save(); renderShop(); } };
     const row = el('div', { className: 'row' });
-    row.append(label, done);
+    row.append(label, change, done);
     shop.append(row);
   });
 }
 
 $('shareShop').onclick = async () => {
   if (!low().length) return alert('Gerade fehlt nichts.');
-  const text = 'Einkaufszettel:\n' + low().map(x => '- ' + x.name).join('\n');
+  const text = 'Einkaufszettel:\n' + low().map(x => `- ${x.name}: ${show(buyAmount(x))} ${x.unit}`).join('\n');
   try {
     if (navigator.share) await navigator.share({ text });
     else { await navigator.clipboard.writeText(text); alert('Kopiert.'); }
@@ -715,6 +784,8 @@ $('bonAdd').onclick = () => {
   chosen.forEach(p => {
     addItem(p.name, p.amount, p.unit);
     items.find(x => x.name.toLowerCase() === p.name.toLowerCase() && x.unit === p.unit).check = false;
+    items.find(x => x.name.toLowerCase() === p.name.toLowerCase() && x.unit === p.unit).wanted = false;
+    delete items.find(x => x.name.toLowerCase() === p.name.toLowerCase() && x.unit === p.unit).buy;
   });
   if (bonId) try { localStorage.setItem('vorrat-bons', JSON.stringify([...seen(), bonId])); } catch (e) {}
   save(); render();
