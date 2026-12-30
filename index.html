@@ -27,7 +27,8 @@
   .title { flex: 1; min-width: 0; }
   .track { display: block; background: #e4e8e1; border-radius: 4px; margin-top: 4px; }
   .track .bar { height: 10px; }
-  .exact { margin: 8px 0 0; font-weight: 600; }
+  .exact { display: block; margin-top: 4px; font-size: .85rem; color: #56605a; }
+  .item details[open] > summary { margin-bottom: 4px; }
   .fold > summary h2 { display: inline; }
   .fold[open] > summary { margin-bottom: 12px; }
   .chooser { border: 0; border-radius: 14px; width: 80%; }
@@ -383,7 +384,7 @@ function render() {
     fillBar.style.background = share > 0.5 ? '#4f9a3a' : share > 0.2 ? '#ef9f27' : '#d64541';
     track.append(fillBar);
     head.append(line, track);
-    const exact = el('p', { className: 'exact', textContent: t('Noch {0}, voll ab {1}', show(qty(item)), show(qty(item, fullAmount(item)))) });
+    const exact = el('span', { className: 'exact', textContent: t('Noch {0}, voll ab {1}', show(qty(item)), show(qty(item, fullAmount(item)))) });
     const details = el('details', { open: openItems.has(item.id) });
     // eigene Basis: ab dieser Menge gilt das Produkt als voll (nur beim Bearbeiten)
     const basis = el('label', { className: 'row basis', textContent: t('100 % ab Menge:') });
@@ -394,7 +395,8 @@ function render() {
       save(); render();
     };
     basis.append(field);
-    details.append(head, exact, top, row, basis);
+    head.append(exact);
+    details.append(head, top, row, basis);
     details.ontoggle = () => details.open ? openItems.add(item.id) : openItems.delete(item.id);
     box.append(details, remove);
     const cart = el('button', { type: 'button', className: 'cart' });
