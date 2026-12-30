@@ -64,7 +64,7 @@
   <input id="photo" type="file" accept="image/*" multiple="" style="width:100%;margin-top:8px">
   <p id="bonMsg" role="status"></p>
   <div id="bonList"></div>
-  <button class="main" id="bonAdd" hidden="">Ausgewählte zum Vorrat hinzufügen</button>
+  <button class="main" id="bonAdd" hidden="">Bons übernehmen</button>
 </section>
 
 <section>
@@ -101,7 +101,7 @@
     <div class="row"><input class="name" id="newName" placeholder="Neue Zutat" required=""></div>
     <div class="row">
       <input class="amount" id="newAmount" inputmode="decimal" value="1" aria-label="Menge">
-      <select id="newUnit" aria-label="Einheit"></select>
+      <select id="newUnit" aria-label="Einheit" hidden=""></select>
       <button>Hinzufügen</button>
     </div>
   </form>
@@ -147,8 +147,8 @@
 // ---- Sprache ----
 let LANG = 'de';
 try { LANG = localStorage.getItem('vorrat-lang') || 'de'; } catch (e) {}
-const ES = {"Mein Vorrat": "Mi despensa", "App installieren": "Instalar la app", "👨‍👩‍👧 Gemeinsame Liste": "👨‍👩‍👧 Lista compartida", "Adresse deiner Firebase-Datenbank:": "Dirección de tu base de datos Firebase:", "Gemeinsame Liste starten": "Crear lista compartida", "Oder den Einladungslink einfügen:": "O pega el enlace de invitación:", "Einladungslink": "Enlace de invitación", "Beitreten": "Unirse", "Einladungslink teilen": "Compartir enlace de invitación", "Dieses Handy trennen": "Desconectar este móvil", "Kassenbon einlesen": "Leer ticket de compra", "Foto oder Screenshot vom Lidl-Bon wählen": "Elige una foto o captura del ticket de Lidl", "Ausgewählte zum Vorrat hinzufügen": "Añadir los seleccionados a la despensa", "Rezept": "Receta", "Erwachsene": "Adultos", "Kinder": "Niños", "vegetarisch": "vegetariana", "Rezept vorschlagen": "Proponer receta", "Neue Ideen von Claude holen": "Pedir ideas nuevas a Claude", "Wunsch an Claude, z. B. schnell": "Deseo para Claude, p. ej. rápido", "Vorratsliste an Claude teilen": "Compartir la despensa con Claude", "Einkaufszettel": "Lista de la compra", "Einkaufszettel teilen": "Compartir la lista de la compra", "Vorräte": "Despensa", "Neue Zutat": "Nuevo producto", "Menge": "Cantidad", "Einheit": "Unidad", "Hinzufügen": "Añadir", "Liste vom Kassenbon einfügen": "Pegar lista del ticket", "Eine Zutat pro Zeile:": "Un producto por línea:", "Name; Menge; Einheit": "Nombre; Cantidad; Unidad", "Zum Vorrat hinzufügen": "Añadir a la despensa", "Vorrat als Text anzeigen (Sicherung)": "Ver la despensa como texto (copia)", "Achtung: Speichern geht in diesem Browser nicht.": "Atención: este navegador no puede guardar.", "Noch nichts da.": "Todavía no hay nada.", "Weniger": "Menos", "Mehr": "Más", "Löschen": "Borrar", "{0} löschen?": "¿Borrar {0}?", "Foto für {0}": "Foto de {0}", "Noch da?": "¿Queda?", "✓ Auf dem Einkaufszettel": "✓ En la lista de la compra", "🛒 Auf den Einkaufszettel": "🛒 Añadir a la lista", "Wie viel {0} kaufen? ({1})": "¿Cuánto comprar de {0}? ({1})", "Bitte gib eine Zahl größer als 0 ein.": "Escribe un número mayor que 0.", "Gerade fehlt nichts.": "Ahora no falta nada.", "Gekauft": "Comprado", "{0}: {1} {2} kaufen (noch {3})": "{0}: comprar {1} {2} (quedan {3})", "Kopiert.": "Copiado.", "Einkaufszettel:": "Lista de la compra:", "{0} Zutaten hinzugefügt.": "{0} productos añadidos.", " Nicht erkannte Zeilen stehen noch im Feld.": " Las líneas no reconocidas siguen en el cuadro.", "Kein passendes Rezept. Frag Claude nach neuen Ideen.": "No hay ninguna receta adecuada. Pide ideas a Claude.", "Gekocht: Mengen abziehen": "Cocinado: restar cantidades", "Abgezogen.": "Restado.", " Bitte selbst anpassen: ": " Ajusta tú: ", "Füge zuerst Zutaten hinzu.": "Primero añade productos.", "Geteilt.": "Compartido.", "Kopiert. Füge den Text bei Claude ein.": "Copiado. Pega el texto en Claude.", "Kopiere den Text unten und füge ihn bei Claude ein.": "Copia el texto de abajo y pégalo en Claude.", "Bon wird gelesen, das kann eine Minute dauern …": "Leyendo el ticket, puede tardar un minuto …", "Das hat nicht geklappt. Prüfe die Internetverbindung und versuche es nochmal.": "No ha funcionado. Comprueba la conexión e inténtalo de nuevo.", "Keine Artikel erkannt. Ist der ganze Bon scharf zu sehen?": "No se ha reconocido nada. ¿Se ve el ticket entero y nítido?", "Achtung: Diesen Bon hast du schon eingelesen. ": "Atención: este ticket ya lo has leído. ", "{0} Artikel erkannt. Bitte kurz prüfen.": "{0} artículos reconocidos. Revísalos.", "{0} Artikel hinzugefügt.": "{0} artículos añadidos.", "✓ verbunden": "✓ conectado", "⚠️ nicht abgeglichen": "⚠️ sin sincronizar", "Bitte die Datenbank-Adresse aus Firebase einfügen.": "Pega la dirección de la base de datos de Firebase.", "Geschafft. Teile jetzt den Einladungslink.": "Listo. Ahora comparte el enlace de invitación.", "Verbindung fehlgeschlagen. Prüfe Adresse und Regeln in Firebase.": "Error de conexión. Revisa la dirección y las reglas en Firebase.", "Der Einladungslink ist ungültig.": "El enlace de invitación no es válido.", "Gemeinsamer Liste beitreten? Die Liste auf diesem Handy wird dadurch ersetzt.": "¿Unirse a la lista compartida? Se sustituirá la lista de este móvil.", "Verbunden.": "Conectado.", "Beitreten fehlgeschlagen. Prüfe die Internetverbindung.": "No se ha podido unir. Comprueba la conexión.", "Link kopiert.": "Enlace copiado.", "Link kopieren:": "Copiar enlace:", "Dieses Handy von der gemeinsamen Liste trennen?": "¿Desconectar este móvil de la lista compartida?", "🍎 Obst": "🍎 Fruta", "🥕 Gemüse": "🥕 Verdura", "🥩 Fleisch & Fisch": "🥩 Carne y pescado", "🧀 Milch, Käse & Eier": "🧀 Lácteos y huevos", "🍞 Brot & Backwaren": "🍞 Pan y bollería", "🥫 Vorratsschrank": "🥫 Despensa seca", "🧊 Tiefkühl": "🧊 Congelados", "🍫 Snacks & Süßes": "🍫 Snacks y dulces", "🥤 Getränke": "🥤 Bebidas", "🧽 Haushalt & Drogerie": "🧽 Hogar e higiene", "📦 Sonstiges": "📦 Otros", "Ausgaben": "Gastos", "Jahr": "Año", "Monat": "Mes", "Gruppe": "Grupo", "Alle Monate": "Todos los meses", "Alle Gruppen": "Todos los grupos", "Summe: {0}": "Total: {0}", "Nicht zugeordnet": "Sin asignar", "Sonstiges": "Varios", "{0} konnte ich keinem Produkt sicher zuordnen.": "No he podido asignar {0} con seguridad.", "Fotos oder Screenshots von Lidl-Bons wählen": "Elige fotos o capturas de tickets de Lidl", "Lese Bon {0} von {1}, das kann etwas dauern …": "Leyendo ticket {0} de {1}, puede tardar un poco …", "{0} Bild(er) konnte ich nicht lesen.": "No he podido leer {0} imagen(es).", "✏️ Vorräte bearbeiten": "✏️ Editar la despensa", "✓ Fertig": "✓ Listo", "Noch {0} {2} von {1} {2}": "Quedan {0} {2} de {1} {2}", "Stück": "ud.", "Abbrechen": "Cancelar", "📷 Kamera": "📷 Cámara", "🖼️ Galerie": "🖼️ Galería", "Beispielfoto: Wikimedia Commons (Autor und Lizenz)": "Foto de ejemplo: Wikimedia Commons (autor y licencia)", "📷 Eigenes Foto vom Gericht": "📷 Foto propia del plato", "Packung": "paquete"};
-const NAMES = {"Hähnchenbrust": "Pechuga de pollo", "Schweinelende am Stück": "Lomo de cerdo en trozo", "Hackfleisch (Burger Meat)": "Carne picada (Burger Meat)", "Putenbrust-Aufschnitt": "Pechuga de pavo en lonchas", "Salami": "Salami", "Serranoschinken": "Jamón serrano", "Bratwurst": "Salchichas Bratwurst", "Fuet": "Fuet", "Thunfisch": "Atún", "Eier M/L": "Huevos M/L", "Milch": "Leche", "Vollmilch": "Leche entera", "Magermilch": "Leche desnatada", "Hafermilch": "Bebida de avena", "Sojamilch": "Bebida de soja", "Mandelmilch": "Bebida de almendra", "Griechischer Joghurt": "Yogur griego", "Kefir": "Kéfir", "Reibekäse 4 Sorten": "Queso rallado 4 quesos", "Frischkäse light": "Queso de untar light", "Käsescheiben cremig": "Lonchas de queso cremoso", "Ziegenkäse": "Queso de cabra", "Käse am Stück (Mischung)": "Cuña de queso mezcla", "Käsesticks": "Sticks de queso", "Kartoffeln": "Patatas", "Zwiebeln": "Cebollas", "Frühlingszwiebeln": "Cebolletas", "Knoblauch": "Ajos", "Karotten": "Zanahorias", "Kürbis": "Calabaza", "Paprika rot": "Pimiento rojo", "Paprika bunt": "Pimiento tricolor", "Kirschtomaten": "Tomates cherry", "Tomaten": "Tomates", "Rucola": "Rúcula", "Salat": "Ensalada", "Gurke": "Pepino", "Avocado": "Aguacate", "Mango tiefgekühlt": "Mango congelado", "Mango": "Mango", "Bananen": "Plátanos", "Orangensaft": "Zumo de naranja", "Orangen": "Naranjas", "Äpfel": "Manzanas", "Birnen": "Peras", "Kiwi": "Kiwi", "Kakis": "Caquis", "Weintrauben": "Uvas", "Kirschen": "Cerezas", "Mandarinen": "Mandarinas", "Maronen": "Castañas", "Himbeeren": "Frambuesas", "Erdbeeren": "Fresas", "Erdbeeren tiefgekühlt": "Fresas congeladas", "Heidelbeeren tiefgekühlt": "Arándanos congelados", "Heidelbeeren": "Arándanos", "Ananasscheiben": "Piña en rodajas", "Brot": "Pan", "Brötchen": "Panecillos", "Semmelbrösel": "Pan rallado", "Weizentortillas": "Tortillas de trigo", "Fertige Kartoffel-Tortilla": "Tortilla de patatas preparada", "Makkaroni": "Macarrones", "Fadennudeln": "Fideos", "Eiernudeln (Nester)": "Nidos al huevo", "Basmatireis": "Arroz basmati", "Basmatireis (Becher)": "Arroz basmati (vasitos)", "Quinoa (Becher)": "Quinoa (vasitos)", "Linsen": "Lentejas", "Kichererbsen": "Garbanzos", "Weiße Bohnen": "Alubias blancas", "Erbsen": "Guisantes", "Weizenmehl": "Harina de trigo", "Vollkornmehl": "Harina integral", "Tomatensauce": "Tomate frito", "Fleischbrühe": "Caldo de carne", "Hühnerbrühe": "Caldo de pollo", "Curry": "Curry", "Paprikapulver (Pimentón)": "Pimentón", "Mayonnaise": "Mayonesa", "Cashews": "Anacardos", "Mandeln": "Almendras", "Walnüsse": "Nueces", "Haselnüsse": "Avellanas", "Pistazien": "Pistachos", "Gewürzkekse": "Galletas especiadas", "Digestive-Kekse": "Galletas digestive", "Campesinas-Kekse": "Galletas campesinas", "Cornflakes": "Cereales de maíz", "Müsli": "Muesli", "Zartbitterschokolade": "Chocolate negro", "Erdbeermarmelade": "Mermelada de fresa", "Grüner Tee": "Té verde", "Tee": "Té", "Bier Estrella Galicia": "Cerveza Estrella Galicia", "Bier alkoholfrei": "Cerveza sin alcohol", "Mineralwasser": "Agua mineral", "Toilettenpapier": "Papel higiénico", "Küchenpapier": "Papel de cocina", "Backpapier": "Papel de horno", "Taschentücher": "Pañuelos", "Müllbeutel": "Bolsas de basura", "Gefrierbeutel": "Bolsas de congelación", "Waschmittel": "Detergente", "Weichspüler": "Suavizante", "Fleckenentferner": "Quitamanchas", "Wäscheduftperlen": "Perlas perfumadas", "Klarspüler": "Abrillantador", "WC-Reiniger": "Gel WC", "Mikrofasertuch": "Bayeta microfibra", "Duschgel": "Gel de ducha", "Zahnpasta": "Pasta de dientes", "Deo": "Desodorante", "Pflaster": "Tiritas", "Spülmittel": "Lavavajillas a mano", "Spülmaschinentabs": "Pastillas para lavavajillas", "Shampoo": "Champú", "Handseife": "Jabón de manos", "Salz": "Sal", "Pfeffer": "Pimienta", "Olivenöl": "Aceite de oliva", "Essig": "Vinagre", "Zucker": "Azúcar", "Kaffee": "Café", "Magdalenas": "Magdalenas", "Croissants": "Cruasanes", "Cracker": "Quelitas", "Salzcracker": "Galletitas saladas", "Brotsticks": "Picos", "Snack Schinkengeschmack": "Snack sabor jamón", "Haarmaske": "Mascarilla para el pelo", "Brezel": "Bretzel", "Brezeln zum Aufbacken": "Pretzels para hornear", "Haribo": "Haribo"};
+const ES = {"Mein Vorrat": "Mi despensa", "App installieren": "Instalar la app", "👨‍👩‍👧 Gemeinsame Liste": "👨‍👩‍👧 Lista compartida", "Adresse deiner Firebase-Datenbank:": "Dirección de tu base de datos Firebase:", "Gemeinsame Liste starten": "Crear lista compartida", "Oder den Einladungslink einfügen:": "O pega el enlace de invitación:", "Einladungslink": "Enlace de invitación", "Beitreten": "Unirse", "Einladungslink teilen": "Compartir enlace de invitación", "Dieses Handy trennen": "Desconectar este móvil", "Kassenbon einlesen": "Leer ticket de compra", "Foto oder Screenshot vom Lidl-Bon wählen": "Elige una foto o captura del ticket de Lidl", "Ausgewählte zum Vorrat hinzufügen": "Añadir los seleccionados a la despensa", "Rezept": "Receta", "Erwachsene": "Adultos", "Kinder": "Niños", "vegetarisch": "vegetariana", "Rezept vorschlagen": "Proponer receta", "Neue Ideen von Claude holen": "Pedir ideas nuevas a Claude", "Wunsch an Claude, z. B. schnell": "Deseo para Claude, p. ej. rápido", "Vorratsliste an Claude teilen": "Compartir la despensa con Claude", "Einkaufszettel": "Lista de la compra", "Einkaufszettel teilen": "Compartir la lista de la compra", "Vorräte": "Despensa", "Neue Zutat": "Nuevo producto", "Menge": "Cantidad", "Einheit": "Unidad", "Hinzufügen": "Añadir", "Liste vom Kassenbon einfügen": "Pegar lista del ticket", "Eine Zutat pro Zeile:": "Un producto por línea:", "Name; Menge; Einheit": "Nombre; Cantidad; Unidad", "Zum Vorrat hinzufügen": "Añadir a la despensa", "Vorrat als Text anzeigen (Sicherung)": "Ver la despensa como texto (copia)", "Achtung: Speichern geht in diesem Browser nicht.": "Atención: este navegador no puede guardar.", "Noch nichts da.": "Todavía no hay nada.", "Weniger": "Menos", "Mehr": "Más", "Löschen": "Borrar", "{0} löschen?": "¿Borrar {0}?", "Foto für {0}": "Foto de {0}", "Noch da?": "¿Queda?", "✓ Auf dem Einkaufszettel": "✓ En la lista de la compra", "🛒 Auf den Einkaufszettel": "🛒 Añadir a la lista", "Wie viel {0} kaufen? ({1})": "¿Cuánto comprar de {0}? ({1})", "Bitte gib eine Zahl größer als 0 ein.": "Escribe un número mayor que 0.", "Gerade fehlt nichts.": "Ahora no falta nada.", "Gekauft": "Comprado", "{0}: {1} {2} kaufen (noch {3})": "{0}: comprar {1} {2} (quedan {3})", "Kopiert.": "Copiado.", "Einkaufszettel:": "Lista de la compra:", "{0} Zutaten hinzugefügt.": "{0} productos añadidos.", " Nicht erkannte Zeilen stehen noch im Feld.": " Las líneas no reconocidas siguen en el cuadro.", "Kein passendes Rezept. Frag Claude nach neuen Ideen.": "No hay ninguna receta adecuada. Pide ideas a Claude.", "Gekocht: Mengen abziehen": "Cocinado: restar cantidades", "Abgezogen.": "Restado.", " Bitte selbst anpassen: ": " Ajusta tú: ", "Füge zuerst Zutaten hinzu.": "Primero añade productos.", "Geteilt.": "Compartido.", "Kopiert. Füge den Text bei Claude ein.": "Copiado. Pega el texto en Claude.", "Kopiere den Text unten und füge ihn bei Claude ein.": "Copia el texto de abajo y pégalo en Claude.", "Bon wird gelesen, das kann eine Minute dauern …": "Leyendo el ticket, puede tardar un minuto …", "Das hat nicht geklappt. Prüfe die Internetverbindung und versuche es nochmal.": "No ha funcionado. Comprueba la conexión e inténtalo de nuevo.", "Keine Artikel erkannt. Ist der ganze Bon scharf zu sehen?": "No se ha reconocido nada. ¿Se ve el ticket entero y nítido?", "Achtung: Diesen Bon hast du schon eingelesen. ": "Atención: este ticket ya lo has leído. ", "{0} Artikel erkannt. Bitte kurz prüfen.": "{0} artículos reconocidos. Revísalos.", "{0} Artikel hinzugefügt.": "{0} artículos añadidos.", "✓ verbunden": "✓ conectado", "⚠️ nicht abgeglichen": "⚠️ sin sincronizar", "Bitte die Datenbank-Adresse aus Firebase einfügen.": "Pega la dirección de la base de datos de Firebase.", "Geschafft. Teile jetzt den Einladungslink.": "Listo. Ahora comparte el enlace de invitación.", "Verbindung fehlgeschlagen. Prüfe Adresse und Regeln in Firebase.": "Error de conexión. Revisa la dirección y las reglas en Firebase.", "Der Einladungslink ist ungültig.": "El enlace de invitación no es válido.", "Gemeinsamer Liste beitreten? Die Liste auf diesem Handy wird dadurch ersetzt.": "¿Unirse a la lista compartida? Se sustituirá la lista de este móvil.", "Verbunden.": "Conectado.", "Beitreten fehlgeschlagen. Prüfe die Internetverbindung.": "No se ha podido unir. Comprueba la conexión.", "Link kopiert.": "Enlace copiado.", "Link kopieren:": "Copiar enlace:", "Dieses Handy von der gemeinsamen Liste trennen?": "¿Desconectar este móvil de la lista compartida?", "🍎 Obst": "🍎 Fruta", "🥕 Gemüse": "🥕 Verdura", "🥩 Fleisch & Fisch": "🥩 Carne y pescado", "🧀 Milch, Käse & Eier": "🧀 Lácteos y huevos", "🍞 Brot & Backwaren": "🍞 Pan y bollería", "🥫 Vorratsschrank": "🥫 Despensa seca", "🧊 Tiefkühl": "🧊 Congelados", "🍫 Snacks & Süßes": "🍫 Snacks y dulces", "🥤 Getränke": "🥤 Bebidas", "🧽 Haushalt & Drogerie": "🧽 Hogar e higiene", "📦 Sonstiges": "📦 Otros", "Ausgaben": "Gastos", "Jahr": "Año", "Monat": "Mes", "Gruppe": "Grupo", "Alle Monate": "Todos los meses", "Alle Gruppen": "Todos los grupos", "Summe: {0}": "Total: {0}", "Nicht zugeordnet": "Sin asignar", "Sonstiges": "Varios", "{0} konnte ich keinem Produkt sicher zuordnen.": "No he podido asignar {0} con seguridad.", "Fotos oder Screenshots von Lidl-Bons wählen": "Elige fotos o capturas de tickets de Lidl", "Lese Bon {0} von {1}, das kann etwas dauern …": "Leyendo ticket {0} de {1}, puede tardar un poco …", "{0} Bild(er) konnte ich nicht lesen.": "No he podido leer {0} imagen(es).", "✏️ Vorräte bearbeiten": "✏️ Editar la despensa", "✓ Fertig": "✓ Listo", "Noch {0} {2} von {1} {2}": "Quedan {0} {2} de {1} {2}", "Älterer Bon: zählt nur für die Ausgaben, nicht für den Vorrat.": "Ticket antiguo: solo cuenta para los gastos, no para la despensa.", "Bons übernehmen": "Guardar los tickets", "🥫 Trockenvorrat & Konserven": "🥫 Secos y conservas", "🧂 Gewürze": "🧂 Especias", "Noch {0} von {1}": "Quedan {0} de {1}", "Wie viel {0} kaufen?": "¿Cuánto comprar de {0}?", "{0}: {1} kaufen (noch {2})": "{0}: comprar {1} (quedan {2})", "Stück": "ud.", "Abbrechen": "Cancelar", "📷 Kamera": "📷 Cámara", "🖼️ Galerie": "🖼️ Galería", "Beispielfoto: Wikimedia Commons (Autor und Lizenz)": "Foto de ejemplo: Wikimedia Commons (autor y licencia)", "📷 Eigenes Foto vom Gericht": "📷 Foto propia del plato", "Packung": "paquete"};
+const NAMES = {"Hähnchenbrust": "Pechuga de pollo", "Schweinelende am Stück": "Lomo de cerdo en trozo", "Hackfleisch (Burger Meat)": "Carne picada (Burger Meat)", "Putenbrust-Aufschnitt": "Pechuga de pavo en lonchas", "Salami": "Salami", "Kreuzkümmel": "Comino", "Kurkuma": "Cúrcuma", "Oregano": "Orégano", "Basilikum": "Albahaca", "Thymian": "Tomillo", "Rosmarin": "Romero", "Petersilie": "Perejil", "Knoblauchpulver": "Ajo en polvo", "Zwiebelpulver": "Cebolla en polvo", "Chiliflocken": "Copos de guindilla", "Zimt": "Canela", "Muskatnuss": "Nuez moscada", "Lorbeerblätter": "Laurel", "Ingwerpulver": "Jengibre molido", "Serranoschinken": "Jamón serrano", "Bratwurst": "Salchichas Bratwurst", "Fuet": "Fuet", "Thunfisch": "Atún", "Eier M/L": "Huevos M/L", "Milch": "Leche", "Vollmilch": "Leche entera", "Magermilch": "Leche desnatada", "Hafermilch": "Bebida de avena", "Sojamilch": "Bebida de soja", "Mandelmilch": "Bebida de almendra", "Griechischer Joghurt": "Yogur griego", "Kefir": "Kéfir", "Reibekäse 4 Sorten": "Queso rallado 4 quesos", "Frischkäse light": "Queso de untar light", "Käsescheiben cremig": "Lonchas de queso cremoso", "Ziegenkäse": "Queso de cabra", "Käse am Stück (Mischung)": "Cuña de queso mezcla", "Käsesticks": "Sticks de queso", "Kartoffeln": "Patatas", "Zwiebeln": "Cebollas", "Frühlingszwiebeln": "Cebolletas", "Knoblauch": "Ajos", "Karotten": "Zanahorias", "Kürbis": "Calabaza", "Paprika rot": "Pimiento rojo", "Paprika bunt": "Pimiento tricolor", "Kirschtomaten": "Tomates cherry", "Tomaten": "Tomates", "Rucola": "Rúcula", "Salat": "Ensalada", "Gurke": "Pepino", "Avocado": "Aguacate", "Mango tiefgekühlt": "Mango congelado", "Mango": "Mango", "Bananen": "Plátanos", "Orangensaft": "Zumo de naranja", "Orangen": "Naranjas", "Äpfel": "Manzanas", "Birnen": "Peras", "Kiwi": "Kiwi", "Kakis": "Caquis", "Weintrauben": "Uvas", "Kirschen": "Cerezas", "Mandarinen": "Mandarinas", "Maronen": "Castañas", "Himbeeren": "Frambuesas", "Erdbeeren": "Fresas", "Erdbeeren tiefgekühlt": "Fresas congeladas", "Heidelbeeren tiefgekühlt": "Arándanos congelados", "Heidelbeeren": "Arándanos", "Ananasscheiben": "Piña en rodajas", "Brot": "Pan", "Brötchen": "Panecillos", "Semmelbrösel": "Pan rallado", "Weizentortillas": "Tortillas de trigo", "Fertige Kartoffel-Tortilla": "Tortilla de patatas preparada", "Makkaroni": "Macarrones", "Fadennudeln": "Fideos", "Eiernudeln (Nester)": "Nidos al huevo", "Basmatireis": "Arroz basmati", "Basmatireis (Becher)": "Arroz basmati (vasitos)", "Quinoa (Becher)": "Quinoa (vasitos)", "Linsen": "Lentejas", "Kichererbsen": "Garbanzos", "Weiße Bohnen": "Alubias blancas", "Erbsen": "Guisantes", "Weizenmehl": "Harina de trigo", "Vollkornmehl": "Harina integral", "Tomatensauce": "Tomate frito", "Fleischbrühe": "Caldo de carne", "Hühnerbrühe": "Caldo de pollo", "Curry": "Curry", "Paprikapulver (Pimentón)": "Pimentón", "Mayonnaise": "Mayonesa", "Cashews": "Anacardos", "Mandeln": "Almendras", "Walnüsse": "Nueces", "Haselnüsse": "Avellanas", "Pistazien": "Pistachos", "Gewürzkekse": "Galletas especiadas", "Digestive-Kekse": "Galletas digestive", "Campesinas-Kekse": "Galletas campesinas", "Cornflakes": "Cereales de maíz", "Müsli": "Muesli", "Zartbitterschokolade": "Chocolate negro", "Erdbeermarmelade": "Mermelada de fresa", "Grüner Tee": "Té verde", "Tee": "Té", "Bier Estrella Galicia": "Cerveza Estrella Galicia", "Bier alkoholfrei": "Cerveza sin alcohol", "Mineralwasser": "Agua mineral", "Toilettenpapier": "Papel higiénico", "Küchenpapier": "Papel de cocina", "Backpapier": "Papel de horno", "Taschentücher": "Pañuelos", "Müllbeutel": "Bolsas de basura", "Gefrierbeutel": "Bolsas de congelación", "Waschmittel": "Detergente", "Weichspüler": "Suavizante", "Fleckenentferner": "Quitamanchas", "Wäscheduftperlen": "Perlas perfumadas", "Klarspüler": "Abrillantador", "WC-Reiniger": "Gel WC", "Mikrofasertuch": "Bayeta microfibra", "Duschgel": "Gel de ducha", "Zahnpasta": "Pasta de dientes", "Deo": "Desodorante", "Pflaster": "Tiritas", "Spülmittel": "Lavavajillas a mano", "Spülmaschinentabs": "Pastillas para lavavajillas", "Shampoo": "Champú", "Handseife": "Jabón de manos", "Salz": "Sal", "Pfeffer": "Pimienta", "Olivenöl": "Aceite de oliva", "Essig": "Vinagre", "Zucker": "Azúcar", "Kaffee": "Café", "Magdalenas": "Magdalenas", "Croissants": "Cruasanes", "Cracker": "Quelitas", "Salzcracker": "Galletitas saladas", "Brotsticks": "Picos", "Snack Schinkengeschmack": "Snack sabor jamón", "Haarmaske": "Mascarilla para el pelo", "Brezel": "Bretzel", "Brezeln zum Aufbacken": "Pretzels para hornear", "Haribo": "Haribo"};
 const RECIPES_ES = "Sartén de pollo y pimiento con arroz|Cuece el arroz. Dora el pollo en tiras a fuego fuerte, añade el pimiento y cocina hasta que la carne esté hecha. Sazona.\nCurry de pollo con mango|Dora el pollo, tuesta un momento el curry, añade el mango y cocina bien. Retira del fuego, mezcla el yogur y sirve con arroz.\nFajitas de pollo|Saltea en tiras la carne y las verduras hasta que la carne esté hecha. Calienta las tortillas y rellénalas.\nPollo al horno con patatas|Hornea las patatas en gajos 20 minutos a 200 grados. Añade el pollo sazonado y el pimiento y hornea 25 minutos más.\nLomo de cerdo con patatas al horno|Dora la carne por todos lados. Hornea con patatas y cebolla a 180 grados unos 40 minutos y deja reposar.\nTiras de cerdo en salsa con arroz|Cocina bien la carne en tiras con la cebolla. Retira del fuego, mezcla el yogur y sirve con arroz.\nMacarrones con salsa de carne|Sofríe la cebolla y la carne picada hasta que esté hecha, añade el tomate y deja 10 minutos. Mezcla con los macarrones.\nWraps de hamburguesa|Cocina bien la carne picada y enróllala en las tortillas con queso y pimiento.\nCrema de calabaza y patata|Trocea todo, cuece en caldo hasta que esté tierno y tritura.\nCrema de zanahoria al curry|Sofríe la cebolla con el curry, añade zanahorias y caldo, cuece y tritura.\nTortilla de patatas|Fríe las patatas y la cebolla hasta que estén tiernas, mezcla con huevo batido y cuaja por los dos lados.\nTortilla francesa con pimiento y queso|Saltea el pimiento, vierte los huevos, añade el queso y cuaja del todo.\nMacarrones gratinados|Cuece la pasta, mezcla con el tomate y gratina con queso a 200 grados.\nBol de quinoa y aguacate|Calienta la quinoa y sírvela con el resto en dados.\nArroz salteado con huevo|Cuece el arroz. Saltea las verduras, añade el arroz y los huevos y cocina bien.\nGuiso de lentejas|Cuece todo en caldo hasta que las lentejas y las verduras estén tiernas.\nCurry de garbanzos|Sofríe la cebolla con el curry, añade garbanzos y tomate y cocina 15 minutos.\nPasta con atún|Calienta la salsa, añade el atún y mezcla con la pasta.\nMacedonia con yogur|Trocea la fruta y sírvela con yogur.".split('\n');
 function t(text, ...args) {
   const out = LANG === 'es' && ES[text] !== undefined ? ES[text] : text;
@@ -239,7 +239,10 @@ Zartbitterschokolade|1|Packung|?`.split('\n').map(line => {
 const HOUSE = ['Toilettenpapier','Küchenpapier','Taschentücher','Backpapier','Müllbeutel','Gefrierbeutel','Waschmittel','Weichspüler','Fleckenentferner','Wäscheduftperlen','Spülmittel','Spülmaschinentabs','Klarspüler','WC-Reiniger','Mikrofasertuch','Duschgel','Shampoo','Handseife','Zahnpasta','Deo','Pflaster'];
 const STAPLES = ['Salz','Pfeffer','Olivenöl','Essig','Zucker','Kaffee'];
 [...STAPLES, ...HOUSE].forEach(name => START.push({ name, amount: 1, unit: 'Packung', check: true }));
+const SPICES = ['Salz','Pfeffer','Paprikapulver (Pimentón)','Curry','Kreuzkümmel','Kurkuma','Oregano','Basilikum','Thymian','Rosmarin','Petersilie','Knoblauchpulver','Zwiebelpulver','Chiliflocken','Zimt','Muskatnuss','Lorbeerblätter','Ingwerpulver'];
+SPICES.forEach(name => { if (!START.some(x => x.name === name)) START.push({ name, amount: 1, unit: 'Packung', check: true }); });
 const ICONS = [
+  [/oregano|basilikum|thymian|rosmarin|petersilie|lorbeer/,'🌿'],[/pulver|kreuzkümmel|kurkuma|chiliflocken|zimt|muskat/,'🧂'],
   [/toiletten|küchenpapier|backpapier/,'🧻'],[/taschentücher/,'🤧'],[/beutel/,'🛍️'],[/wasch|weichspül|flecken|wäsche/,'🧺'],
   [/spül|klarspül|mikrofaser/,'🧽'],[/wc-/,'🚽'],[/duschgel|shampoo|seife|deo/,'🧴'],[/zahn/,'🪥'],[/pflaster/,'🩹'],
   [/^salz$|^pfeffer$|^zucker$/,'🧂'],[/öl$|essig/,'🫒'],[/kaffee/,'☕'],
@@ -337,25 +340,20 @@ function render() {
     const name = el('input', { className: 'name', value: tn(item.name) });
     name.setAttribute('aria-label', 'Name');
     name.onchange = () => { item.name = toDe(name.value.trim()) || item.name; save(); render(); };
-    const amount = el('input', { className: 'amount', inputMode: 'decimal', value: show(item.amount) });
+    const amount = el('input', { className: 'amount', inputMode: 'decimal', value: show(qty(item)) });
     amount.setAttribute('aria-label', t('Menge'));
-    amount.onchange = () => { setAmount(item, num(amount.value)); save(); render(); };
+    amount.onchange = () => { setAmount(item, fromQty(item, amount.value)); save(); render(); };
     const button = (text, label, className, action) => {
       const b = el('button', { type: 'button', textContent: text, className });
       b.setAttribute('aria-label', t(label));
       b.onclick = () => { action(); save(); render(); };
       return b;
     };
-    const unit = el('select', {});
-    unit.setAttribute('aria-label', t('Einheit'));
-    unitSelect(unit, item.unit);
-    unit.onchange = () => { item.unit = unit.value; delete item.full; delete item.buy; save(); render(); };
     const row = el('div', { className: 'row' });
     row.append(
-      button('−', 'Weniger', 'step', () => setAmount(item, num(item.amount - STEP[item.unit]))),
+      button('−', 'Weniger', 'step', () => setAmount(item, num(Math.max(0, item.amount - per(item))))),
       amount,
-      button('+', 'Mehr', 'step', () => setAmount(item, num(item.amount + STEP[item.unit]))),
-      unit
+      button('+', 'Mehr', 'step', () => setAmount(item, num(item.amount + per(item))))
     );
     const remove = button('✕', 'Löschen', 'del', () => { if (confirm(t('{0} löschen?', tn(item.name)))) items.splice(i, 1); });
     const top = el('div', { className: 'row' });
@@ -383,7 +381,7 @@ function render() {
     fillBar.style.background = share > 0.5 ? '#4f9a3a' : share > 0.2 ? '#ef9f27' : '#d64541';
     track.append(fillBar);
     head.append(line, track);
-    const exact = el('p', { className: 'exact', textContent: t('Noch {0} {2} von {1} {2}', show(item.amount), show(item.full || item.amount), t(item.unit)) });
+    const exact = el('p', { className: 'exact', textContent: t('Noch {0} von {1}', show(qty(item)), show(qty(item, item.full || item.amount))) });
     const details = el('details', { open: openItems.has(item.id) });
     details.append(head, exact, top, row);
     details.ontoggle = () => details.open ? openItems.add(item.id) : openItems.delete(item.id);
@@ -410,9 +408,10 @@ const low = () => items.filter(x => x.wanted || x.amount <= LOW[x.unit]);
 
 // Reihenfolge der Prüfung: die erste passende Regel gewinnt
 const RULES = [
+  ['🧂 Gewürze', /^(salz|pfeffer|curry)$|paprikapulver|kreuzkümmel|kurkuma|oregano|basilikum|thymian|rosmarin|petersilie|pulver|chiliflocken|^zimt|muskat|lorbeer/],
   ['🧀 Milch, Käse & Eier', /milch$/],
   ['🧊 Tiefkühl', /tiefgekühlt/],
-  ['🥫 Vorratsschrank', /brühe|tomatensauce|marmelade|paprikapulver|curry|mayo|scheiben$|semmelbrösel/],
+  ['🥫 Trockenvorrat & Konserven', /brühe|tomatensauce|marmelade|mayo|scheiben$|semmelbrösel/],
   ['🥤 Getränke', /saft|bier|wasser|tee$|kaffee/],
   ['🍫 Snacks & Süßes', /keks|cashew|mandel|nüsse|pistazie|schoko|haribo|cracker|brotsticks|snack|magdalena|maronen/],
   ['🍞 Brot & Backwaren', /brot|brötchen|tortilla|croissant|brez/],
@@ -420,9 +419,9 @@ const RULES = [
   ['🧀 Milch, Käse & Eier', /milch|joghurt|kefir|käse|^eier(?!nudel)/],
   ['🥕 Gemüse', /kartoffel(?!-tortilla)|zwiebel|knoblauch|karotte|kürbis|paprika|tomate|rucola|salat|gurke|avocado/],
   ['🍎 Obst', /banane|orange|äpfel|apfel|birne|kiwi|kaki|traube|kirsche|mandarine|beere|mango/],
-  ['🥫 Vorratsschrank', /reis|nudel|makkaroni|quinoa|linsen|erbsen|bohnen|mehl|salz|pfeffer|öl$|essig|zucker|flakes|müsli/]
+  ['🥫 Trockenvorrat & Konserven', /reis|nudel|makkaroni|quinoa|linsen|erbsen|bohnen|mehl|öl$|essig|zucker|flakes|müsli/]
 ];
-const GROUPS = ['🍎 Obst', '🥕 Gemüse', '🥩 Fleisch & Fisch', '🧀 Milch, Käse & Eier', '🍞 Brot & Backwaren', '🥫 Vorratsschrank', '🧊 Tiefkühl', '🍫 Snacks & Süßes', '🥤 Getränke', '🧽 Haushalt & Drogerie', '📦 Sonstiges'];
+const GROUPS = ['🍎 Obst', '🥕 Gemüse', '🥩 Fleisch & Fisch', '🧀 Milch, Käse & Eier', '🍞 Brot & Backwaren', '🥫 Trockenvorrat & Konserven', '🧂 Gewürze', '🧊 Tiefkühl', '🍫 Snacks & Süßes', '🥤 Getränke', '🧽 Haushalt & Drogerie', '📦 Sonstiges'];
 const HOUSE_EXTRA = ['Haarmaske'];
 function group(name) {
   if (HOUSE.includes(name) || HOUSE_EXTRA.includes(name)) return '🧽 Haushalt & Drogerie';
@@ -447,10 +446,10 @@ const buyAmount = item => item.buy || REFILL[item.unit];
 
 // fragt die Einkaufsmenge ab, false bei Abbrechen
 function askAmount(item) {
-  const input = prompt(t('Wie viel {0} kaufen? ({1})', tn(item.name), t(item.unit)), show(buyAmount(item)));
+  const input = prompt(t('Wie viel {0} kaufen?', tn(item.name)), show(qty(item, buyAmount(item))));
   if (input === null) return false;
   if (!num(input)) { alert(t('Bitte gib eine Zahl größer als 0 ein.')); return askAmount(item); }
-  item.buy = num(input);
+  item.buy = fromQty(item, input);
   return true;
 }
 
@@ -461,7 +460,7 @@ function renderShop() {
   low().forEach(item => {
     const done = el('button', { type: 'button', textContent: t('Gekauft') });
     done.onclick = () => { item.full = item.amount = num(item.amount + buyAmount(item)); delete item.buy; item.wanted = false; item.check = false; save(); render(); };
-    const label = el('span', { className: 'name', textContent: icon(item.name) + ' ' + t('{0}: {1} {2} kaufen (noch {3})', tn(item.name), show(buyAmount(item)), t(item.unit), show(item.amount)) });
+    const label = el('span', { className: 'name', textContent: icon(item.name) + ' ' + t('{0}: {1} kaufen (noch {2})', tn(item.name), show(qty(item, buyAmount(item))), show(qty(item))) });
     const change = el('button', { type: 'button', textContent: t('Menge') });
     change.onclick = () => { if (askAmount(item)) { save(); renderShop(); } };
     const row = el('div', { className: 'row' });
@@ -472,12 +471,42 @@ function renderShop() {
 
 $('shareShop').onclick = async () => {
   if (!low().length) return alert(t('Gerade fehlt nichts.'));
-  const text = t('Einkaufszettel:') + '\n' + low().map(x => `- ${tn(x.name)}: ${show(buyAmount(x))} ${t(x.unit)}`).join('\n');
+  const text = t('Einkaufszettel:') + '\n' + low().map(x => `- ${show(qty(x, buyAmount(x)))} × ${tn(x.name)}`).join('\n');
   try {
     if (navigator.share) await navigator.share({ text });
     else { await navigator.clipboard.writeText(text); alert(t('Kopiert.')); }
   } catch (e) { if (e.name !== 'AbortError') alert(text); }
 };
+
+// Durchschnittsgewicht je Stück in kg; alles andere: 1 = 1 kg, 1 l oder 1 Packung
+const WEIGHT = {
+  'Äpfel': 0.18, 'Bananen': 0.15, 'Orangen': 0.2, 'Birnen': 0.18, 'Mango': 0.35, 'Avocado': 0.2, 'Kiwi': 0.1, 'Mandarinen': 0.1, 'Kakis': 0.2,
+  'Kartoffeln': 0.15, 'Zwiebeln': 0.15, 'Paprika rot': 0.18, 'Paprika bunt': 0.18, 'Tomaten': 0.1, 'Karotten': 0.1, 'Gurke': 0.4,
+  'Hähnchenbrust': 0.2, 'Schweinelende am Stück': 0.2
+};
+// interne Menge, die "1" entspricht
+function per(item) {
+  if (item.unit === 'kg') return WEIGHT[item.name] || 1;
+  if (item.unit === 'g') return (WEIGHT[item.name] || 1) * 1000;
+  return item.unit === 'ml' ? 1000 : 1;
+}
+// gerundet auf halbe, ein Rest zählt mindestens als halbes
+const qty = (item, amount = item.amount) => amount > 0 ? Math.max(0.5, Math.round(amount / per(item) * 2) / 2) : 0;
+const fromQty = (item, value) => num(num(value) * per(item));
+
+// Stückprodukte aus Packungen umrechnen, damit die Zahl stimmt
+function toPieces() {
+  let changed = false;
+  items.forEach(x => {
+    const eggs = x.name === 'Eier M/L';
+    if (x.unit !== 'Packung' || !(eggs || WEIGHT[x.name])) return;
+    x.unit = eggs ? 'Stück' : 'kg';
+    if (eggs) { x.amount *= 12; if (x.full) x.full *= 12; }
+    delete x.buy;
+    changed = true;
+  });
+  return changed;
+}
 
 // voll ist die Menge nach dem letzten Einkauf
 const level = item => Math.min(1, item.amount / (item.full || item.amount || 1));
@@ -487,10 +516,51 @@ function setAmount(item, value) {
 }
 const openItems = new Set();
 
+// Umrechnen zwischen Einheiten; 1 Packung oder Stück gilt ungefähr als 1 kg bzw. 1 l
+function convert(amount, from, to) {
+  if (from === to) return amount;
+  const size = { g: 0.001, ml: 0.001 };
+  const count = u => u === 'Stück' || u === 'Packung';
+  if (count(from) && count(to)) return amount;
+  return num(amount * (size[from] || 1) / (size[to] || 1));
+}
+// gewogene Einheiten haben Vorrang, weil sie genauer sind
+const betterUnit = (a, b) => ['kg', 'g', 'l', 'ml'].includes(b) && !['kg', 'g', 'l', 'ml'].includes(a) ? b : a;
+
+// legt den zweiten Eintrag in den ersten
+function mergeInto(item, other) {
+  const unit = betterUnit(item.unit, other.unit);
+  const amountOf = x => convert(x.amount, x.unit, unit), fullOf = x => convert(x.full || x.amount, x.unit, unit);
+  const full = num(fullOf(item) + fullOf(other));
+  item.amount = num(amountOf(item) + amountOf(other));
+  item.full = full;
+  item.unit = unit;
+  item.img = item.img || other.img;
+  item.wanted = !!(item.wanted || other.wanted);
+  item.check = !!(item.check && other.check);
+  delete item.buy;
+}
+
+// jedes Produkt nur einmal
+function mergeDuplicates() {
+  const first = {};
+  let merged = 0;
+  for (let i = 0; i < items.length; i++) {
+    const key = items[i].name.trim().toLowerCase();
+    if (!first[key]) { first[key] = items[i]; continue; }
+    mergeInto(first[key], items[i]);
+    items.splice(i--, 1);
+    merged++;
+  }
+  return merged;
+}
+
 function addItem(name, amount, unit) {
-  const same = items.find(x => x.name.toLowerCase() === name.toLowerCase() && x.unit === unit);
-  if (same) same.full = same.amount = num(same.amount + amount);
-  else items.push({ name, amount, unit, full: amount });
+  const same = items.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!same) return items.push({ name, amount, unit, full: amount });
+  mergeInto(same, { amount, unit, full: amount });
+  same.full = same.amount;
+  same.check = false;
 }
 
 unitSelect($('newUnit'), 'Stück');
@@ -499,7 +569,8 @@ $('add').onsubmit = e => {
   e.preventDefault();
   const name = toDe($('newName').value.trim());
   if (!name) return;
-  addItem(name, num($('newAmount').value), $('newUnit').value);
+  const known = items.find(x => x.name.toLowerCase() === name.toLowerCase()) || { name, unit: 'Stück' };
+  addItem(name, fromQty(known, $('newAmount').value), known.unit);
   $('newName').value = '';
   save(); render();
 };
@@ -529,7 +600,7 @@ Obstsalat mit Joghurt;1;banane:100,orange:100,joghurt;Obst schneiden und mit Jog
 });
 const MATCH = {
   haehnchen: /hähnchenbrust|hähnchenfilet|^hähnchen$/, schwein: /schwein|lende/, hack: /hack/, reis: /reis/, nudel: /makkaroni|nudel|spaghetti/,
-  paprika: /^paprika(?!pulver)/, curry: /curry/, joghurt: /joghurt/, mango: /mango/, zwiebel: /^zwiebel|^frühlingszwiebel/,
+  paprika: /^paprika(?!pulver)/, curry: /curry/, joghurt: /joghurt/, mango: /mango/, zwiebel: /^zwiebeln|^frühlingszwiebel/,
   tortilla: /tortilla/, kartoffel: /kartoffel/, tomatensauce: /tomatensauce|passierte/, kaese: /käse(?!.*frisch)/, kuerbis: /kürbis/,
   bruehe: /brühe/, karotte: /karotte|möhre/, ei: /^eier(?!nudel)/, quinoa: /quinoa/, avocado: /avocado/, linsen: /linsen/,
   kichererbse: /kichererbse/, thunfisch: /thunfisch/, banane: /banane/, orange: /orange/
@@ -673,7 +744,7 @@ $('ask').onclick = async () => {
   const head = es
     ? `Propón una receta para ${count('adults')} adultos y ${count('kids')} niños. Usa sobre todo estos productos; hay sal, pimienta y aceite:\n`
     : `Schlage mir ein Rezept für ${count('adults')} Erwachsene und ${count('kids')} Kinder vor. Nutze vor allem diese Vorräte, Salz, Pfeffer und Öl sind da:\n`;
-  const text = head + stock.map(x => `- ${tn(x.name)}: ${show(x.amount)} ${t(x.unit)}`).join('\n') +
+  const text = head + stock.map(x => `- ${show(qty(x))} × ${tn(x.name)}`).join('\n') +
     (wish ? `\n${es ? 'Deseo' : 'Wunsch'}: ${wish}` : '');
   $('prompt').value = text;
   $('prompt').hidden = false;
@@ -699,7 +770,7 @@ JAMON SERRANO|Serranoschinken|Packung|1
 SALCHICHAS|Bratwurst|Packung|1
 SNACK FUET|Fuet|Packung|1
 ATUN|Thunfisch|Packung|1
-HUEVOS|Eier M/L|Packung|1
+HUEVOS|Eier M/L|Stück|12
 CALCIO SEMIDESNATADA|Milch|l|1
 LECHE SEMIDESNATADA|Milch|l|1
 LECHE ENTERA|Milch|l|1
@@ -970,7 +1041,9 @@ $('photo').onchange = async () => {
         const bon = await readBon(worker, files[i]);
         if (!bon.items.length) { failed++; continue; }
         bon.old = !!bon.id && (seen().includes(bon.id) || bons.some(x => x.id === bon.id));
-        bon.items.forEach(p => p.skip = bon.old || !p.known);
+        const [d, m, y] = bon.id.split(' ')[0].split('/').map(Number);
+        bon.past = !!bon.id && Date.now() - new Date(y, m - 1, d) > 8 * 86400000;
+        bon.items.forEach(p => p.skip = bon.old || bon.past || !p.known);
         bons.push(bon);
       } catch (e) { failed++; }
     }
@@ -995,18 +1068,18 @@ function showBons() {
   bons.forEach((bon, number) => {
     const [date, total] = bon.id.split(' ');
     list.append(el('h3', { textContent: `Bon ${number + 1}` + (total ? `: ${date}, ${total} €` : '') }));
-    const note = (bon.old ? t('Achtung: Diesen Bon hast du schon eingelesen. ') : '') + priceNote(bon);
+    const note = (bon.old ? t('Achtung: Diesen Bon hast du schon eingelesen. ') : bon.past ? t('Älterer Bon: zählt nur für die Ausgaben, nicht für den Vorrat.') : '') + priceNote(bon);
     if (note.trim()) list.append(el('p', { textContent: note }));
     bon.items.forEach(p => {
       const box = el('input', { type: 'checkbox', checked: !p.skip });
       box.onchange = () => p.skip = !box.checked;
-      const amount = el('input', { className: 'amount', inputMode: 'decimal', value: show(p.amount) });
+      const amount = el('input', { className: 'amount', inputMode: 'decimal', value: show(qty(p)) });
       amount.setAttribute('aria-label', t('Menge') + ' ' + tn(p.name));
-      amount.onchange = () => p.amount = num(amount.value);
+      amount.onchange = () => p.amount = fromQty(p, amount.value);
       const label = el('label', { className: 'name' });
       label.append(box, ' ' + tn(p.name));
       const row = el('div', { className: 'row' });
-      row.append(label, amount, el('span', { textContent: t(p.unit) }));
+      row.append(label, amount);
       list.append(row);
     });
   });
@@ -1035,7 +1108,7 @@ $('bonAdd').onclick = () => {
   const chosen = bons.flatMap(bon => bon.items).filter(p => !p.skip && p.amount > 0);
   chosen.forEach(p => {
     addItem(p.name, p.amount, p.unit);
-    const item = items.find(x => x.name.toLowerCase() === p.name.toLowerCase() && x.unit === p.unit);
+    const item = items.find(x => x.name.toLowerCase() === p.name.toLowerCase());
     item.check = false;
     item.wanted = false;
     delete item.buy;
@@ -1169,7 +1242,9 @@ async function sync() {
     });
     items.splice(0, items.length, ...next);
     try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {}
-    if (changed) redraw();
+    const doubles = mergeDuplicates();
+    if (doubles) again = true;
+    if (changed || doubles) redraw();
     const local = spend(), remote = data.bons || {};
     Object.keys(local).forEach(k => { if (!remote[k]) changes['bons/' + k] = local[k]; });
     if (Object.keys(remote).some(k => !local[k])) {
@@ -1303,6 +1378,18 @@ $('lang').onchange = () => {
 };
 
 items.forEach((x, i) => { if (!x.id) x.id = 'a' + String(i).padStart(4, '0'); });
+if (mergeDuplicates()) save();
+// Gewürze auch in bestehende Listen einmalig eintragen
+try {
+  if (!localStorage.getItem('vorrat-spices')) {
+    SPICES.forEach(name => {
+      if (!items.some(x => x.name === name)) items.push({ id: 'g-' + SPICES.indexOf(name), name, amount: 1, unit: 'Packung', check: true });
+    });
+    localStorage.setItem('vorrat-spices', '1');
+    save();
+  }
+} catch (e) {}
+if (toPieces()) save();
 render();
 renderSpend();
 listen();
